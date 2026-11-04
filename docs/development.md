@@ -2,7 +2,7 @@
 
 ## Browser preview
 
-Start with Node.js 22.13+ (22 LTS), or 24+, and Python 3.10+, then `npm ci`. These are the supported development baselines; lower versions have not been checked. Install Chromium once with `npx playwright install chromium` for the optional browser tools. Linux hosts may also need Playwright's documented system dependencies (`npx playwright install --with-deps chromium`).
+Start with Node.js 22.13+ (22 LTS), or 24+, and Python 3.10+, then `npm ci`. These are the supported development baselines; lower versions have not been checked. The browser tools use installed stable Google Chrome with sandboxing and a fresh automation profile. This avoids the older Chromium build bundled with Playwright 1.64.1. Install Chrome if it is missing (`npx playwright install chrome`); Linux hosts can use `npx playwright install --with-deps chrome`. Keep Chrome updated. These checks do not use a personal browser profile.
 
 `npm run dev` starts http://localhost:4795/home/, bound to this computer only. `/home/` serves `app/`, the same source used in the signed widget. Arrow keys, Enter and Escape mirror remote navigation. Device controls report that they require the TV; no success is simulated.
 

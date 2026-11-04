@@ -77,13 +77,13 @@ The detailed [device record](docs/tv-status.md) separates observed results from 
 ```sh
 npm run check
 npm run check:tools
-npx playwright install chromium
+npx playwright install chrome
 CLEANFRAME_PUBLIC_FONTS=1 npm run check:browser
 npm run check:public
 npm run export:public
 ```
 
-`npm run check`, including its `check:device` command, runs only source checks and synthetic device-adapter tests. It never connects to a TV. The browser checks use isolated Chromium profiles and a loopback preview. They never contact a TV. The public export creates `dist/CleanFrame-public-unsigned.wgt`, with public fonts and notices. It needs your own identity and signing before installation. It does not certify asset redistribution rights or device compatibility.
+`npm run check`, including its `check:device` command, runs only source checks and synthetic device-adapter tests. It never connects to a TV. The browser checks use sandboxed stable Google Chrome with isolated automation profiles and a loopback preview. They never contact a TV. The public export creates `dist/CleanFrame-public-unsigned.wgt`, with public fonts and notices. It needs your own identity and signing before installation. It does not certify asset redistribution rights or device compatibility.
 
 | Location | Purpose |
 | --- | --- |
