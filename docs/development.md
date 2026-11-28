@@ -61,6 +61,8 @@ Create `.local/device.json` with:
 
 For developer access, connect the TV and Mac to the same network, enable Developer Mode in Apps → App Settings → 12345 and enter the Mac's local address. Fully restart the TV if the developer port remains closed.
 
+If SDB refuses to reconnect after a dropped connection even once the TV's developer port is open — restarting the SDB server and power-cycling the TV do not help — check the Mac side. Samsung's Certificate Manager can hold the local SDB server port in the background and block a fresh connection. Quitting Certificate Manager (it runs as an `eclipse` process; `lsof -iTCP:26099` shows what holds the port) freed it and let SDB reconnect immediately on one QN85B setup.
+
 ## Install and launch
 
 `npm run tv:install` uploads the signed widget with a unique build filename and calls Samsung's `vd_appinstall` command. It checks for `install completed` and confirms the app appears in the installed-app list. `sdb install` on this TV only uploaded the widget and did not install it.
