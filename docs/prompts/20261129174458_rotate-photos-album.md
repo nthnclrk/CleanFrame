@@ -15,3 +15,5 @@
 > showing art [confirmed the Frame is in Art Mode]
 
 > Change it every 10 minutes... can we also handle where if it is portrait we can show two photos side by side?
+
+> can you make it automatically pick up new photos added to the Otis for Family & Friends album?
