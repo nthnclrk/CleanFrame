@@ -5,3 +5,7 @@
 > ok in tv mode
 
 > `yes [confirmed CleanFrame opened after leaving Art Mode with the Mac watcher paused]
+
+> no [CleanFrame did not appear on the first full-power test]
+
+> cleanframe opoened [confirmed after the full power-off retry]
