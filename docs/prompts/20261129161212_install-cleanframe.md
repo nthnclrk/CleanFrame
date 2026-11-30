@@ -17,3 +17,5 @@
 > Do that for me
 
 > ok
+
+> Yes [confirmed CleanFrame is visible on the TV].
