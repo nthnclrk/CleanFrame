@@ -24,3 +24,7 @@ Monitor the pull request for branch `codex/frame-quiet-hours-black-borders` at i
 ### Monitoring follow-up
 
 > Thanks. Please keep monitoring fork checks. If they pass and upstream still requires fork approval, report that external blocker without making further code changes or adding a commit just to log CI results.
+
+## PR scope
+
+The worktree started from the existing local setup branch. Excluded its five earlier setup prompt files from this PR's final diff; those files remain intact on the original local branch and in Git history. This PR contains only the current request log, helper code and CI changes.
