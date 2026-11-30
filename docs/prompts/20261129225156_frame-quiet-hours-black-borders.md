@@ -20,3 +20,7 @@ Create a branch and PR; commit and push changes when completing the task. If the
 ## Delegated PR monitoring prompt
 
 Monitor the pull request for branch `codex/frame-quiet-hours-black-borders` at its current head, using the PR URL supplied at delegation time. Wait for all GitHub checks to finish. Inspect and fix failures caused by this change, run appropriate focused checks, append each follow-up/delegated prompt to this log, commit and push any fixes, and monitor the new head again until checks pass. Preserve unrelated work. Do not merge. Do not operate the live TV or Home Assistant; restrict work to repository files and CI. Report the final head SHA and checks, or a concrete external blocker.
+
+### Monitoring follow-up
+
+> Thanks. Please keep monitoring fork checks. If they pass and upstream still requires fork approval, report that external blocker without making further code changes or adding a commit just to log CI results.
