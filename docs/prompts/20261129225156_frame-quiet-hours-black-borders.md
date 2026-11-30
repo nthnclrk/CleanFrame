@@ -28,3 +28,13 @@ Monitor the pull request for branch `codex/frame-quiet-hours-black-borders` at i
 ## PR scope
 
 The worktree started from the existing local setup branch. Excluded its five earlier setup prompt files from this PR's final diff; those files remain intact on the original local branch and in Git history. This PR contains only the current request log, helper code and CI changes.
+
+## November 30 follow-up
+
+> frame tv didn't turn on at 3pm
+
+Added a daily 15:00 wake into Art Mode when the TV is in standby. The live automation ran successfully with its standby checks enabled, and Home Assistant confirmed the Frame and Art Mode were on.
+
+### Delegated PR monitoring prompt
+
+Monitor the updated head of CleanFrame PR #63 and its fork CI. Check both jobs, fix failures caused by this follow-up, and repeat the checks for any new head. Leave live Home Assistant and the TV alone. Report the final head and any upstream approval requirement.

@@ -3,9 +3,10 @@
 `frame_quiet_hours.yaml` is a Home Assistant package example for the SamsungTV
 Smart and Art Mode integration. It fully powers off an active TV before 15:00
 in Home Assistant's configured time zone, at midnight, after startup, on wakes,
-and on a five-minute recovery check. It does not wake an already sleeping TV or
-turn it on automatically at 15:00. Use the integration's real power-off action,
-not the Art Mode toggle.
+and on a five-minute recovery check. At 15:00 a separate automation uses the Art
+Mode switch to wake the Frame from standby and waits for Art Mode to register as
+on. The startup of Art Mode may take a minute. Use the integration's real
+power-off action for quiet hours.
 
 Add `condition: time` with `after: '15:00:00'` to existing CleanFrame startup and
 album rotation automations, including before any delayed or retried device
