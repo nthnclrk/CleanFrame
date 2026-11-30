@@ -1,0 +1,57 @@
+# Package example: replace entity IDs to match your installation.
+automation:
+  - id: frame_quiet_hours
+    alias: Frame off from midnight to 3pm
+    description: Fully powers off the Frame during quiet hours, including Art Mode.
+    mode: single
+    triggers:
+      - trigger: time
+        at: '00:00:00'
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: '/5'
+      - trigger: state
+        entity_id: media_player.frame_art
+        to: 'on'
+      - trigger: state
+        entity_id: switch.frame_art_art_mode
+        to: 'on'
+    conditions:
+      - condition: time
+        before: '15:00:00'
+      - condition: template
+        value_template: >-
+          {{ is_state('media_player.frame_art', 'on') or
+             is_state('switch.frame_art_art_mode', 'on') }}
+    actions:
+      - action: media_player.turn_off
+        target:
+          entity_id: media_player.frame_art
+
+  - id: frame_afternoon_wake
+    alias: Wake the Frame into Art Mode at 3pm
+    description: Wakes the Frame after quiet hours if it is in standby.
+    mode: single
+    triggers:
+      - trigger: time
+        at: '15:00:00'
+    conditions:
+      - condition: state
+        entity_id: media_player.frame_art
+        state: 'off'
+      - condition: state
+        entity_id: switch.frame_art_art_mode
+        state: 'off'
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.frame_art_art_mode
+      - wait_template: "{{ is_state('switch.frame_art_art_mode', 'on') }}"
+        timeout: '00:01:00'
+      - if:
+          - condition: template
+            value_template: '{{ not wait.completed }}'
+        then:
+          - stop: Frame did not enter Art Mode after the scheduled wake.
+            error: true
