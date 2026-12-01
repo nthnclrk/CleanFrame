@@ -56,3 +56,18 @@ specific firmware and checks exact firmware and native-file hashes. Running it h
 would require widening that guard, and apply/restore share one SDB transport with
 no independently verified recovery path on this untested model. The owner's
 requirement was full reversibility, so the native method was left out.
+
+### Read-only transport check (no writes)
+
+A read-only probe over SDB found the **arbitrary-command shell is closed** on this
+TV: `0 execute`, `applist`, `vd_applist`, `vd_appinstall`, `getduid` and `capability`
+work (handled by the sdbd plugin), but arbitrary commands (`id`, `ls`, `vconftool
+get ...`) return empty with rc 0. Capability flags: `intershell_support:disabled`,
+`appcmd_support:disabled`, `rootonoff_support:disabled`, `sdbd_rootperm:disabled`.
+
+Consequence for native Home on this model: the current Home assignment cannot even
+be **read** (`vconftool get db/appfw/home_appid` returns nothing), the helper's
+execution transport is unavailable, and — since apply and restore share that
+transport — there is **no recovery route**. Per the setup guide's own instruction
+("Stop if the reviewed execution and recovery transport is unavailable"), native
+Home/startup was not pursued. No writes of any kind were made to the TV.
