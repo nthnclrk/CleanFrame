@@ -116,7 +116,25 @@
     } catch (err) { finish(failure(err)); }
   }
   function home(done) { launchApp('com.samsung.tv.csfs', done); }
-  function settings(done) { launchApp('com.samsung.tv.coba.setting', done); }
+  function platformMajor() {
+    try {
+      var v = window.tizen && tizen.systeminfo && tizen.systeminfo.getCapability('http://tizen.org/feature/platform.version');
+      return v ? parseInt(String(v).split('.')[0], 10) : 0;
+    } catch (err) { return 0; }
+  }
+  function settings(done) {
+    // coba.setting opens Settings on recent Tizen. On older Tizen (5.x, e.g. the
+    // 2020 QLEDs) a bare launch of it reports success but shows nothing, while
+    // org.tizen.menu opens the settings menu. Order the targets by platform version
+    // and fall back to the other if the first launch errors.
+    var order = platformMajor() && platformMajor() < 6
+      ? ['org.tizen.menu', 'com.samsung.tv.coba.setting']
+      : ['com.samsung.tv.coba.setting', 'org.tizen.menu'];
+    launchApp(order[0], function (err) {
+      if (!err) { done(null); return; }
+      launchApp(order[1], done);
+    });
+  }
   function apps(done) {
     if (!api()) { unavailable(done); return; }
     // Large installed catalogues can take longer than a launch response.
