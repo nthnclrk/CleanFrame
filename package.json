@@ -1,11 +1,11 @@
 {
   "name": "cleanframe",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "A personal, uncluttered home interface for Samsung The Frame.",
   "scripts": {
     "dev": "python3 scripts/preview.py",
-    "check": "npm run lint && python3 scripts/check.py && npm run check:device",
+    "check": "pnpm lint && python3 scripts/check.py && pnpm check:device",
     "package": "python3 scripts/package.py",
     "tv:info": "python3 scripts/tv.py info",
     "tv:install": "python3 scripts/tv.py install",
@@ -26,5 +26,6 @@
   "license": "MIT",
   "engines": {
     "node": "^22.13.0 || >=24"
-  }
+  },
+  "packageManager": "pnpm@12.26.0"
 }

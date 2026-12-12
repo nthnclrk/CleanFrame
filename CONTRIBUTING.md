@@ -2,18 +2,24 @@
 
 CleanFrame was built for one Samsung The Frame, with very little work on portability. Use it at your own risk and treat it as a starting point for your own version. Forks and adaptations are encouraged. Contributions back to this repo should keep the remote experience simple and state what has actually been tested.
 
+## What fits here
+
+Bring fixes for the shared launcher, reproducible compatibility improvements and setup documentation. Please keep personal layouts, media libraries, connected services, household automations and model-specific native helpers in your fork. A useful device report can stand on its own.
+
+For installation help, start with the [setup guide](docs/agent-tv-setup-guide.md). I can't prepare individual firmware profiles. Check [existing reports](docs/compatibility.md) before submitting a new one. I may adapt part of a contribution into a release, credit the original PR and close it once the work is included.
+
 ## Start in the browser
 
 Use the README's public-font setup. Keep changes in `app/` and the maintained tools in `scripts/`. Use your browser to develop interface changes.
 
 ```sh
-npm ci
-npm run dev:public
-npm run check
-npm run check:tools
-npx playwright install chrome
-CLEANFRAME_PUBLIC_FONTS=1 npm run check:browser
-npm run check:public
+pnpm install --frozen-lockfile
+pnpm dev:public
+pnpm check
+pnpm check:tools
+pnpm exec playwright install chrome
+CLEANFRAME_PUBLIC_FONTS=1 pnpm check:browser
+pnpm check:public
 ```
 
 Keep runtime JavaScript ES5-compatible. Use existing focus, panel and preference logic. A new CSS/DOM API needs target-device evidence before it becomes a compatibility claim. Keep new dependencies in development tooling unless the runtime need is clear.

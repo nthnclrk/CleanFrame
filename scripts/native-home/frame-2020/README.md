@@ -131,7 +131,7 @@ python3 -B scripts/native-home/frame-2020/check.py --dotnet dotnet
 ```
 
 These checks are run explicitly for this optional profile. The general
-`npm run check:tools` command remains unchanged.
+`pnpm check:tools` command remains unchanged.
 
 The optional .NET check builds all three helpers for their TV target, compiles
 the sources for the host, and runs the Home and first-screen apply/restore

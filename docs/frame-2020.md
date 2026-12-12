@@ -141,3 +141,7 @@ Keep account tokens, DUIDs, local addresses, signed packages, private fonts,
 original recovery snapshots, and photographs without redistribution rights out
 of issues and pull requests. No proprietary firmware binaries or decompiled Art
 app code are part of this contribution.
+
+## Second owner observation
+
+A [second LS03T report](https://github.com/nthnclrk/CleanFrame/pull/45) on firmware 2743.0 describes a loading screen on startup. The owner's adapted build combined a default app-control declaration with local first-screen and routing changes. After a full power cycle the launcher opened at startup and Home from YouTube briefly showed Samsung's bar before returning to CleanFrame. That combined result doesn't establish that the manifest change alone fixes startup elsewhere. The shared manifest and profile remain unchanged by this report.
