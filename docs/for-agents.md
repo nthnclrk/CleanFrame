@@ -6,7 +6,7 @@ Choose the scope before starting: a browser contribution, an independently signe
 
 ## Change the interface
 
-Use the browser-only prompt in the README. Read `AGENTS.md`, then the development and interaction docs. `npm run check` and `check:device` are offline source/synthetic-adapter checks. Run the public-font preview so the result is reproducible on a clean clone. Finish with source validation, relevant browser checks, a screenshot for visual changes and a clear statement of what needs physical TV observation.
+Use the browser-only prompt in the README. Read `AGENTS.md`, then the development and interaction docs. `pnpm check` and `check:device` are offline source/synthetic-adapter checks. Run the public-font preview so the result is reproducible on a clean clone. Finish with source validation, relevant browser checks, a screenshot for visual changes and a clear statement of what needs physical TV observation.
 
 The current app uses List and Dock, fifteen wallpapers and separate appearance settings. `app/main.js` handles interaction; `app/device.js` owns device calls. The existing storage migration keeps older installations usable.
 
@@ -43,4 +43,4 @@ A separate [experimental 2020 LS03T profile](../scripts/native-home/frame-2020/R
 
 ## Public distribution
 
-Run `npm run check:public` and `npm run export:public`. The latter is an offline unsigned export that always excludes proprietary fonts, even on the maintainer's machine. Do not upload a personal signed widget as the public release. Read the third-party notices and publication checklist. Repo visibility, release uploads and history changes need their own explicit instruction.
+Run `pnpm check:public` and `pnpm export:public`. The latter is an offline unsigned export that always excludes proprietary fonts, even on the maintainer's machine. Do not upload a personal signed widget as the public release. Read the third-party notices and publication checklist. Repo visibility, release uploads and history changes need their own explicit instruction.

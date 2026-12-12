@@ -10,15 +10,17 @@ I built CleanFrame for one TV: my own Samsung The Frame, running Tizen. I'm shar
 
 I highly recommend forking it and building on top of it, ideally with a coding agent that can help you understand and adapt the setup. Start with the browser preview, make the interface your own, then work through TV installation when you're ready. Native Home/startup changes need particular care; the setup guide covers the risks and recovery steps.
 
+I welcome fixes that make the launcher easier to use across TVs. Keep personal layouts, photo libraries, automations and firmware-specific changes in your fork. I can't offer individual installation support or verify a Home button remap for your TV.
+
 ## Try the interface
 
-You need Node.js 22.13+ (22 LTS), or 24+, and Python 3.10+ to run the browser preview.
+You need Node.js 22.13+ (22 LTS), or 24+, pnpm (pinned in `package.json`) and Python 3.10+ to run the browser preview.
 
 ```sh
 git clone https://github.com/nthnclrk/CleanFrame.git
 cd CleanFrame
-npm ci
-npm run dev:public
+pnpm install --frozen-lockfile
+pnpm dev:public
 ```
 
 Open [localhost:4795/home/](http://localhost:4795/home/). Use the arrow keys, Enter and Escape, or click the controls. App launches and Samsung screens require a TV; the preview reports that limitation when you select them.
@@ -32,7 +34,12 @@ The public preview uses the included Manrope, Geist and Newsreader fonts.
 - Adjust typography, focus and glass materials through the same Settings interface.
 - Choose and reorder Home apps; discover installed apps on the TV.
 - Select from fifteen wallpapers and save your preferences locally.
-- Open Settings → Samsung → Inputs to choose a discovered HDMI source.
+- Open Settings → Samsung → Inputs to switch inputs. Press Right on a port to give it a device name and icon.
+- In Settings → Apps on Home, add a reported HDMI port alongside your apps. If all nine places are taken, remove an item first.
+
+### Customise your fork
+
+Use Apps on Home to change your own lineup. To change fresh-install defaults, edit `PRIMARY_APPS` in [main.js](app/main.js) and check the app IDs on your TV. Existing saved layouts take precedence. For an icon, replace the matching SVG in `app/assets/icons/`, record its source and regenerate its metrics. For a wallpaper, prepare a thumbnail and matching glass layers using the [asset guide](docs/assets.md). Keep personal photos private and check licences before sharing a build.
 
 The glass and blur are rendered ahead of time. The TV loads the finished images and uses transforms and opacity for focus feedback.
 
@@ -75,15 +82,15 @@ The detailed [device record](docs/tv-status.md) separates observed results from 
 ## Develop and check
 
 ```sh
-npm run check
-npm run check:tools
-npx playwright install chromium
-CLEANFRAME_PUBLIC_FONTS=1 npm run check:browser
-npm run check:public
-npm run export:public
+pnpm check
+pnpm check:tools
+pnpm exec playwright install chrome
+CLEANFRAME_PUBLIC_FONTS=1 pnpm check:browser
+pnpm check:public
+pnpm export:public
 ```
 
-`npm run check`, including its `check:device` command, runs only source checks and synthetic device-adapter tests. It never connects to a TV. The browser checks use isolated Chromium profiles and a loopback preview. They never contact a TV. The public export creates `dist/CleanFrame-public-unsigned.wgt`, with public fonts and notices. It needs your own identity and signing before installation. It does not certify asset redistribution rights or device compatibility.
+`pnpm check`, including its `check:device` command, runs only source checks and synthetic device-adapter tests. It never connects to a TV. The browser checks use sandboxed stable Google Chrome with isolated automation profiles and a loopback preview. They never contact a TV. The public export creates `dist/CleanFrame-public-unsigned.wgt`, with public fonts and notices. It needs your own identity and signing before installation. It does not certify asset redistribution rights or device compatibility.
 
 | Location | Purpose |
 | --- | --- |

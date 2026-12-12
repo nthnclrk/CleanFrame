@@ -31,7 +31,7 @@ try:
     widget = ROOT / 'dist/CleanFrame.wgt'
     if args.action == 'install':
         if not widget.exists():
-            raise ValueError('Run npm run package first.')
+            raise ValueError('Run pnpm package first.')
         check_signed_widget(widget, settings['identity'])
 except (ValueError, OSError, zipfile.BadZipFile) as error:
     message = str(error) if isinstance(error, ValueError) else 'Cannot read local SDK settings or signed widget.'

@@ -33,6 +33,32 @@ The S85F report used a local guard adaptation for `T-PTMFUABC-0090-1301.0`; the 
 
 For the LS03F, a blocked execution/readback path stopped the experiment before baseline capture. Its source-resume result is distinct from native app startup. These observations concern that tested route and firmware; they do not prove that every 2025 TV has the same limitation.
 
+## Owner reports collected for 0.8.0
+
+These reports describe earlier builds, often modified by their owners. They don't certify 0.8.0. A visible launcher, physical Home, standby resume and startup after power loss are separate observations. A dash means the report didn't establish that result.
+
+| Model and reported firmware | Launcher and controls | Home, power and recovery | Source |
+| --- | --- | --- | --- |
+| QN55LS03BAFXZX, Tizen 6.5 | List, Dock, focus, Back and restored preferences worked | Home unchanged | [#27](https://github.com/nthnclrk/CleanFrame/issues/27) |
+| QN85LS03HWFXZA, 1204.3 | Adapted 0.6.1, Dock and HDMI 1/2 worked. Owner had to reinstall after a later restart | Native Home untested | [#31](https://github.com/nthnclrk/CleanFrame/issues/31) |
+| GQ49Q60RGTXZG, 1510.0 | 0.7.0 with local Settings and focus fixes, both layouts worked | Last-app resume worked from standby. Mains loss returned to HDMI and Home still opened Smart Hub | [#46](https://github.com/nthnclrk/CleanFrame/issues/46) |
+| QA55QN85DBULXL, 2203.5 | 0.7.0 shortcuts and HDMI chooser worked on Tizen 10 | No verified native route | [#49](https://github.com/nthnclrk/CleanFrame/issues/49) |
+| UN50M70HAFXZA, 1242.0 | Stock 0.7.0 with own identity, navigation and Netflix/YouTube worked | Native Home untested | [#56](https://github.com/nthnclrk/CleanFrame/issues/56) |
+| QA55LS01TAKXXL, 2743.0 | Stock 0.7.0 with own identity launched and reopened on The Serif. Inputs and layouts untested | — | [#67](https://github.com/nthnclrk/CleanFrame/issues/67) |
+| QE55S95BATXXC, 1720.7 | 0.7.0 with an owner-adapted native helper | Home from streaming, standby and mains restart worked. See recovery caveat below | [#68](https://github.com/nthnclrk/CleanFrame/issues/68) |
+| QE65LS03FWUXXU, 1301.0 | Fresh launch worked. When already behind a streaming app, Home could hang at a spinner without delivering an app-control event | Back then Home recovered in the owner's setup | [PR #30](https://github.com/nthnclrk/CleanFrame/pull/30) |
+| QN32LS03CBFXZA, 2230.0 | Adapted setup, Art Mode and slideshow observed | Home assignment survived power cycle. Two presses from artwork. Later helper and operation-only restore unverified | [PR #36](https://github.com/nthnclrk/CleanFrame/pull/36) |
+| UN70TU6985FXZA, 2310.0 | Adapted lineup, navigation, Apps and Samsung Home escape worked | Native Home untested | [PR #38](https://github.com/nthnclrk/CleanFrame/pull/38) |
+| LS03D, Tizen 9 | Independent build, input switching and device labels confirmed | — | [PR #43](https://github.com/nthnclrk/CleanFrame/pull/43) |
+| LS03T, 2743.0 and QE55Q80TATXXC, Tizen 5.5 | Both owners saw the older menu open visibly when the usual Settings launch gave no UI | See [LS03T notes](frame-2020.md) | [PR #44](https://github.com/nthnclrk/CleanFrame/pull/44), [PR #65](https://github.com/nthnclrk/CleanFrame/pull/65), [PR #66](https://github.com/nthnclrk/CleanFrame/pull/66) |
+| QA55S90FAULXL, Tizen 9 | Adapted OLED build signed on Windows 11, launcher and icons visible | Native Home untested | [PR #50](https://github.com/nthnclrk/CleanFrame/pull/50) |
+| QE65QN85BATXXH, 1720.7 | Navigation, app launches and saved choices worked | Adapted helper opened Home. Power-on resumed aerial, exact restore unverified | [PR #59](https://github.com/nthnclrk/CleanFrame/pull/59) |
+| GQ32LS03CBUXZG, 2230.0 | Owner reports return from apps | Adapted Home worked after power cycle. Independent recovery unverified | [PR #64](https://github.com/nthnclrk/CleanFrame/pull/64) |
+
+Other launcher reports include the QN800A ([#29](https://github.com/nthnclrk/CleanFrame/issues/29)), S90C ([#33](https://github.com/nthnclrk/CleanFrame/issues/33)), adapted AU7700 ([#34](https://github.com/nthnclrk/CleanFrame/issues/34)), TU7079 and TU6980 ([#40](https://github.com/nthnclrk/CleanFrame/issues/40)), Canadian LS03D ([#48](https://github.com/nthnclrk/CleanFrame/issues/48)) and adapted Q6F ([#61](https://github.com/nthnclrk/CleanFrame/issues/61)). These reports don't establish a reversible native setup. The CU7700 owner ([#55](https://github.com/nthnclrk/CleanFrame/issues/55)) retained physical Home after reboot but cold startup still opened Samsung Home or live TV.
+
+**Recovery caveat.** On the S95B in [#68](https://github.com/nthnclrk/CleanFrame/issues/68) the boot backup value changed on its own after switching apps and after restore. The owner tested a modified recovery policy. This hasn't been reproduced on the reference firmware. Stop if saved values drift. Keep the existing guards and original snapshot intact.
+
 ## Native Home limits
 
 The maintained helper stays on its reference .NET 6 target and firmware guard. A .NET 3.1 build reported by a contributor has not been checked on the reference TV. Keep generated `bin/`, `obj/`, DLLs and debug symbols private; they can contain local paths and are not reviewed source.
