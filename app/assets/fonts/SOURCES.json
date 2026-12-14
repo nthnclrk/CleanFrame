@@ -34,5 +34,23 @@
     "bytes": 4394,
     "sha256": "fdfad38143ec470553cae82a1e45320bdd1b9ec70415d37bd0171051d8a4ded8",
     "unchanged_upstream_bytes": true
+  },
+  {
+    "family": "allo",
+    "file": "allo/AlloVariable.woff2",
+    "source": "https://raw.githubusercontent.com/joshpuckett/allo/966975b4ea954dcdbb8eabd15e4fbfa313433775/fonts/webfonts/AlloVariable.woff2",
+    "accessed": "2026-12-14",
+    "bytes": 953628,
+    "sha256": "d7179b8324fe9bf458bf50a6d212c58d6e0dfbb49334899526f0852eed3b76f5",
+    "unchanged_upstream_bytes": true
+  },
+  {
+    "family": "allo",
+    "file": "allo/OFL.txt",
+    "source": "https://raw.githubusercontent.com/joshpuckett/allo/966975b4ea954dcdbb8eabd15e4fbfa313433775/OFL.txt",
+    "accessed": "2026-12-14",
+    "bytes": 4433,
+    "sha256": "abd0d6f604be7d1471efaa0bf89bca030d4a666437bfb507b85974d127902690",
+    "unchanged_upstream_bytes": true
   }
 ]

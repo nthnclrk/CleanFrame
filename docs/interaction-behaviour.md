@@ -1,35 +1,53 @@
-# Interaction behaviour — 0.8.0
+# Interaction behaviour
 
 ## Home
 
-- Dock: Left/Right scrolls the apps without wrapping. Up enters the top-right controls, starting with Art Mode or the last selected control. Left/Right moves between Art Mode, All apps and Settings. Down or Back returns to the selected app. The clock is at the top left.
-- List: Up/Down scrolls the apps without wrapping. Right enters the bottom-right controls, aligned with the clock above. Up/Down moves between Art Mode, All apps and Settings. Left or Back returns to the selected app. The list fades at both ends as it scrolls.
+- Dock and Horizon use Left/Right to browse favourites without wrapping. Dock scrolls when needed. Horizon keeps the icons in place. The name moves with the focus indicator. Long names shift inward near the edges of the picture. Up enters the controls beside the clock, starting with Art Mode or the last selected control. Left/Right moves between Art Mode, All apps, Settings and Inputs. Down or Back returns to the selected app.
+- In List, Up/Down scrolls the apps without wrapping. Right enters the bottom-right controls, aligned with the clock above. Up/Down moves between Art Mode, All apps, Settings and Inputs. Left or Back returns to the selected app. The list fades at both ends as it scrolls.
 - OK opens the selected item. Focus alone never launches an app.
 - Icons-only apps and controls reveal their names when focused. App presentation and control presentation are independent.
-- Back from the app list or Dock opens a choice to stay or open Samsung Home.
+- From a favourite, Down opens Inputs in Dock and Horizon. Left opens Inputs in List. Back returns to the same favourite.
+- Back from a favourite opens a choice to stay or open Samsung Home.
 - A panel keeps focus within its own controls. Back closes one panel at a time.
 - Returning to the running launcher keeps the selected app or panel item. There is no auto-return timer. Held OK and Back keys act once until the key is released.
 
 ## Settings and appearance
 
-Settings opens a grouped overview: Background, Layout, Typography, Focus, Apps on Home and Samsung. OK opens a group. Appearance groups use a two-pane screen with visible choices on the left and the committed Home preview on the right.
+Settings shows all 14 adjustments in two fixed groups beside a live preview. The upper rows control Home layout, text and focus. The lower rows control artwork, frame and idle behaviour. Up and Down skip unavailable rows. Their positions and saved values stay the same. Left and Right cycle the focused value and save the change once its assets are ready. With a pointer, click the chevrons beside the active value.
+
+Up from Layout enters the header. Left and Right move between Apps on Home, Samsung and Back to Home. OK activates the focused button. Down returns to Layout. The remote’s Back key closes Settings from any row or header button and keeps completed changes.
+
+The preview shows the selected favourite with its normal highlight. App display applies to List and Dock. App name sets the position in Horizon. Frame colour needs an inset. On a Photo background, setting a timer enables Idle brightness. Moving to the timer or brightness previews the idle picture immediately when a timer is set. The controls return in the preview when you move away.
+
+OK on a row opens its full options or wallpaper gallery. The preview stays the same size and in the same place. Back returns to the same row, or to its controlling setting if that row became unavailable. Back cancels pending image and font changes. If a change fails, the existing value stays visible and OK retries it.
+
+The full choice panels contain these settings.
 
 | Group | Choices |
 | --- | --- |
 | Background | Photo, Light, Dark; Wallpaper and Rotation when Photo is active |
-| Layout | List or Dock; independent Text, Icons or Both choices for apps and Home controls |
-| Typography | Manrope, Neue Montreal, Mori, Pangram Sans, Geist and Newsreader, when available |
-| Focus | Type or Glass; Soft, Frost or Clear tint material |
+| Layout | List and Dock offer Text, Icons or Both for apps. Horizon places the app name below the selected icon by default. Above moves it above the line. The shared Home controls setting offers Text, Icons or Both. |
+| Frame and idle | Off, Slim or Wide inset. Paper, Sand or Charcoal frame. Hide controls after 20 seconds, 1 minute or 5 minutes, or leave them visible. Set idle brightness to 55%, 70%, 85% or 100%. |
+| Typography | Manrope, Allo Sharp, Allo Friendly, Geist and Newsreader. Optional private builds can add Neue Montreal, Mori and Pangram Sans. |
+| Focus | Type, Glass or Solid. Soft, Frost or Clear tint material where available. |
 | Apps on Home | Membership and arrangement editor |
 | Samsung | Samsung Home, TV settings and Inputs |
 
-Up/Down moves between rows. Left/Right moves between choices in a horizontal row. Focus alone changes neither the preview nor saved preferences in these appearance groups. Wallpaper has its own temporary photo preview, described below. OK applies the focused value. A checkmark identifies the applied value; the filled plate identifies remote focus. Applying the current value does not write again.
+Inside a full choice panel, Up/Down moves between rows. Left/Right moves between choices in a horizontal row. Moving focus does not save anything. Wallpaper has its own temporary photo preview, described below. OK applies the focused value. A checkmark identifies the applied value; the filled plate identifies remote focus. Applying the current value does not write again.
 
 Material applies to a photographic Dock, or Glass focus on a photographic List. Inactive material choices remain visible with an explanation and are skipped during navigation. Their stored value is retained. Wallpaper and rotation are also inactive on flat backgrounds.
 
-A font or photo change applies only after its resources are ready and storage succeeds. A load or storage failure keeps the previous appearance and checkmark, with a Try again action. Back cancels a pending change, leaves the group and keeps completed changes. Late load callbacks cannot apply a cancelled choice. There is no Save button. Returning to a group restores its last choice focus; returning to Settings restores its category focus. Rotation is nested within Background, and Back returns to its Rotation row.
+A font or photo change applies only after its resources are ready and storage succeeds. A load or storage failure keeps the previous appearance and checkmark, with a Try again action. Back cancels a pending change, leaves the group and keeps completed changes. Late load callbacks cannot apply a cancelled choice. There is no Save button. Reopening an option restores focus to its last choice if it is still available. Rotation opens from the Settings list or Background. Back returns to the row that opened it.
 
-The selected font applies to Home app names, the clock and Home controls, including Newsreader. Settings, All apps, the Home editor and status text retain Manrope. The preview shows the committed Home appearance and its clock continues to update. Pangram faces are available in Nathan's private build when the local files are present; their binaries are not included in the public source. An unavailable optional face is omitted. If the baseline font is slow or missing, Home remains usable with a local fallback and can recover when the font loads.
+Allo Sharp and Allo Friendly use the same variable font and lighter weights. An existing Allo selection uses Sharp. The selected font applies to Home app names, the clock and Home controls, including Newsreader. Settings, All apps, the Home editor and status text retain Manrope. The preview shows the committed Home appearance and its clock continues to update. Pangram faces are available in Nathan's private build when the local files are present; their binaries are not included in the public source. An unavailable optional face is omitted. If the baseline font is slow or missing, Home remains usable with a local fallback and can recover when the font loads.
+
+## Frame and idle
+
+Inset and automatic hiding both default to Off. All layouts use the same inset and frame colour. Slim adds 48 logical pixels on all sides and Wide adds 84. The picture, cached glass and Home controls scale together. The opening crops a little from the top and bottom of the picture to keep its proportions. The colour stays saved when the frame is off.
+
+On a Photo background, the idle timer fades out the clock, controls and shading. The wallpaper and frame stay in place and dim together under a black overlay. The default is 85% for new and existing preferences. Choose 100% to keep the original brightness. These percentages control the image blend inside CleanFrame. They are independent of the TV’s backlight level. Timed wallpaper rotation continues. A direction, OK, Back or a click restores the same focus. The wake press and its repeats do not select or launch anything. Panels, pending launches, errors and hidden Home keep the timer inactive. Home returns with controls visible. Flat backgrounds retain the timer choice for later.
+
+This effect runs inside CleanFrame. It leaves Samsung Art Mode, panel power and brightness settings alone.
 
 ## Streaming apps
 
@@ -66,9 +84,9 @@ Installed-app discovery allows up to 20 seconds for large TV catalogues; launch 
 
 ## HDMI inputs
 
-Settings → Samsung → Inputs opens the HDMI chooser. The adapter reads the TV’s actual connected and disconnected source records, including sleeping devices that may be listed as disconnected. It does not guess a universal port count or add a fourth default Home control. Missing APIs, denied access and discovery failure produce an unavailable/error state rather than invented ports. The active source comes from the synchronous `tvwindow.getSource()` return value.
+The Home Inputs control, the directional shortcut and Settings → Samsung → Inputs open the same HDMI chooser. The adapter reads the TV’s actual connected and disconnected source records, including sleeping devices that may be listed as disconnected. Only reported ports appear. Missing APIs, denied access and discovery failure produce an unavailable/error state rather than invented ports. The active source comes from the synchronous `tvwindow.getSource()` return value.
 
-Up/Down selects an input. OK requests that exact source; Right reaches that port's Device button; Back returns to Samsung Settings. Retry after a failed load rereads the available sources. A routing error remains an error, and a failed handoff leaves the launcher usable. Timed-out or cancelled requests cannot start a later routing or viewer action; a native request already sent to the TV may itself be uncancellable.
+When discovery finishes, focus returns to the last available port or the first port. An empty result or error focuses Retry. Up/Down selects an input. OK requests that exact source. Right reaches the Device button. Back returns to the calling screen. Retry after a failed load rereads the available sources. A routing error remains an error, and a failed handoff leaves the launcher usable. Timed-out or cancelled requests cannot start a later routing or viewer action; a native request already sent to the TV may itself be uncancellable.
 
 Selecting a source, opening Samsung’s viewer, seeing the expected HDMI picture and waking a CEC device are separate results. The portable implementation does not import firmware-specific viewer payloads or claim to wake a sleeping device. No input discovery or polling runs during hidden startup.
 
@@ -76,7 +94,7 @@ Selecting a source, opening Samsung’s viewer, seeing the expected HDMI picture
 
 The TV reports only each port's type and number; HDMI-CEC device names and names set in Samsung's Source menu are not available to the app. Device on an input row opens a list of device types for that port: HDMI (default), Apple TV, PlayStation, Xbox, Nintendo Switch, Games console, Cable box, Blu-ray player, Computer, Streaming stick and Soundbar. OK applies and saves the type immediately, with a tick on the current choice; Back returns to Inputs. A storage failure keeps the previous type and offers Try again.
 
-The type sets the input's name and icon in Inputs, the Home editor and Home; the chooser keeps the port number beside a named input. Types are saved by port in `devices` (for example `{"1": "playstation"}`), whether or not the input is on Home. Choosing HDMI removes the entry. Unknown types or ports in saved preferences are dropped. Apple TV and PlayStation use their brand marks; Xbox, Nintendo Switch and the other types use original generic outlines.
+The type sets the input's name and icon in Inputs, the Home editor and Home; the chooser keeps the port number beside a named input. A named pin such as Apple TV · HDMI 2 stays distinct from the app. Icon-only views and Horizon show the port on the icon. Types are saved by port in `devices` (for example `{"1": "playstation"}`), whether or not the input is on Home. Choosing HDMI removes the entry. Unknown types or ports in saved preferences are dropped. Apple TV and PlayStation use their brand marks; Xbox, Nintendo Switch and the other types use original generic outlines.
 
 ### Inputs on Home
 
@@ -86,11 +104,11 @@ OK on a Home input uses the same bounded selection as the chooser: it rediscover
 
 ## Preferences and wallpaper
 
-The launcher stores appearance, Home order, recently removed apps, the last launched Home app, wallpaper and rotation locally. List and Dock share these preferences. The existing `cleanframe.home.v1` key is retained, with a fallback read from `cleanframe.shore.v1`. Legacy List maps to Dark + List + Type; Glass Dock and Glass Grid map to Photo + Dock + Glass. App order, wallpaper, rotation and the last Home app are preserved.
+The launcher stores appearance, Home order, recently removed apps, the last launched Home app, wallpaper and rotation locally. All three layouts share these preferences. Switching to Horizon preserves the List and Dock app display setting. The earlier Small label maps to Above. Left and Centre map to Below. The existing `cleanframe.home.v1` key is retained, with a fallback read from `cleanframe.shore.v1`. Legacy List maps to Dark + List + Type; Glass Dock and Glass Grid map to Photo + Dock + Glass. App order, wallpaper, rotation and the last Home app are preserved.
 
-The gallery contains 15 bundled wallpapers. Settings → Background → Wallpaper keeps the two-pane Settings frame. Up/Down browses a vertical thumbnail list without wrapping; the right-hand Home preview shows the candidate while the surrounding Settings backdrop stays on the applied photo. OK applies the focused photo and stays in Wallpaper. The tick marks the applied photo and preview status distinguishes unsaved browsing. Back restores the latest applied photo, cancels pending loading and returns to Background’s Wallpaper row. Photo and material assets change as one complete bundle; a failed load restores the applied preview and offers retry. Preview loading waits briefly for remote focus to settle. OK during loading queues application for that photo; another browse move or Back cancels it. Browsing never saves, and repeated OK on the applied photo does not write again.
+The gallery contains 30 bundled wallpapers. A retired or unknown wallpaper falls back to Misty coast. Other saved choices are preserved. Left/Right on the Wallpaper row changes the saved wallpaper after a brief pause for fast scrolling. OK opens the thumbnail gallery. You can also open it through Background → Wallpaper. Up/Down browses a vertical thumbnail list without wrapping; the right-hand Home preview shows the candidate while the surrounding Settings backdrop stays on the applied photo. OK applies the focused photo and stays in Wallpaper. The tick marks the applied photo and preview status distinguishes unsaved browsing. Back restores the latest applied photo, cancels pending loading and returns to the Wallpaper row that opened the gallery. Photo and material assets change as one complete bundle; a failed load restores the applied preview and offers retry. Preview loading waits briefly for remote focus to settle. OK during loading queues application for that photo; another browse move or Back cancels it. Browsing never saves, and repeated OK on the applied photo does not write again.
 
-Settings → Background → Rotation offers Fixed, Each time Home opens, Every 5 minutes, Every 15 minutes and Every hour. Each time Home opens advances once when the launcher loads; a return to the already-running launcher does not advance it. Timed rotation counts only visible Photo Home time in either List or Dock. Panels, flat backgrounds and time spent in other apps pause the cycle. Changing the photo or rotation mode starts a new interval.
+Rotation offers Fixed, Each time Home opens, Every 5 minutes, Every 15 minutes and Every hour. Each time Home opens advances once when the launcher loads; a return to the already-running launcher does not advance it. Timed rotation counts only visible Photo Home time in all layouts. Panels, flat backgrounds and time spent in other apps pause the cycle. Changing the photo or rotation mode starts a new interval.
 
 Launcher wallpaper is separate from native Art Mode. Runtime photos, materials and available fonts are local assets; they do not require the Mac or a network download.
 
@@ -103,7 +121,7 @@ The native Home operation and startup configuration from 19 October remain separ
 
 ## Clock and rendering
 
-Both layouts show the TV's local time in 12-hour format, without AM/PM or seconds. It updates at the minute boundary and on return to the launcher. No date or clock panel is shown.
+All three layouts show the TV's local time in 12-hour format, without AM/PM or seconds. It updates at the minute boundary and on return to the launcher. No date or clock panel is shown.
 
 Photographic materials and blurred panel backgrounds are generated before packaging and stay aligned with the full-screen image. Photo colour and contrast metadata are also prepared offline. Navigation does not sample image pixels, run an optics engine or apply live backdrop blur. Flat backgrounds use matching light or dark panel colours. Focus feedback uses transforms and opacity; reduced motion removes animated scaling and movement while retaining opacity feedback.
 

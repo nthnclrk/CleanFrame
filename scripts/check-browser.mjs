@@ -149,7 +149,7 @@ async function group(name) {
 }
 const settingsSnapshot = () => current.evaluate(() => {
   const s = ShoreQA.state();
-  const rendered = [...document.getElementById('stage').classList].filter(c => /^(bg|l|a|u|f|m|font)-/.test(c)).sort();
+  const rendered = [...document.getElementById('stage').classList].filter(c => /^(bg|l|a|u|f|m|font|title|frame|border)-/.test(c)).sort();
   return { stored: localStorage.getItem('cleanframe.home.v1'), committed: s.committed, shown: s.shown, rendered, writes: s.writes, storageAttempts: window.__storageAttempts };
 });
 const choice = (axis, value) => act('choice.' + axis + '.' + value);
@@ -243,6 +243,12 @@ try {
     check('Next completed edit writes stable home key', (await stored()).dock[0] === 'netflix');
     await current.reload(); await ready();
     check('Migrated preferences survive reload', (await state()).look.controls === 'text' && (await state()).dock[0] === 'netflix');
+  });
+  await run('Retired wallpaper preserves other Home preferences', async () => {
+    await page({ seed: baseline({ wallpaper: 'andes', look: { wall: 'andes', layout: 'horizon', frame: 'slim', brightness: '70' }, dock: ['youtube', 'netflix'], mode: '15' }) });
+    const s = await state();
+    check('A missing wallpaper falls back to the first complete bundle', s.shown.wall === walls[0].id && s.wallpaper === walls[0].id);
+    check('Layout, frame, dimming, favourites and rotation survive', s.look.layout === 'horizon' && s.look.frame === 'slim' && s.look.brightness === '70' && same(s.dock, ['youtube', 'netflix']) && s.mode === '15');
   });
   await run('Invalid preferences and saved native pins', async () => {
     await page({ seed: '{broken', legacy: baseline({ dock: ['netflix'], lastApp: 'netflix' }) });
@@ -361,9 +367,9 @@ try {
           });
         }, { layout, controls });
         check(layout + '/' + controls + ' uses spacing between visible children at ' + width,
-          spacing.length === 3 && spacing.every(s => s.children === (controls === 'both' ? 2 : 1) && Math.abs(s.extraWidth - s.gap) < .5), spacing);
+          spacing.length === 4 && spacing.every(s => s.children === (controls === 'both' ? 2 : 1) && Math.abs(s.extraWidth - s.gap) < .5), spacing);
         const focused = [];
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 4; i++) {
           if (i) await nav(layout === 'dock' ? 'right' : 'down');
           focused.push(await current.evaluate(() => {
             const button = document.querySelector('#utils .u.is-focus'), lens = document.querySelector('.ut-lens.is-current');
@@ -398,11 +404,20 @@ try {
       });
       check('Leave actions retain their separation at ' + width, actions !== null && Math.abs(actions - 12) < .5, actions);
       await scene('settings');
-      const groups = await current.locator('.settings-group').evaluateAll(elements => {
-        const scale = document.getElementById('stage').getBoundingClientRect().width / 1920;
-        return elements.map(e => (e.querySelector('.ico').getBoundingClientRect().left - e.querySelector('.settings-group-copy').getBoundingClientRect().right) / scale);
+      const settingsFit = await current.evaluate(() => {
+        const list = document.querySelector('.settings-overview').getBoundingClientRect();
+        const preview = document.querySelector('#scene').getBoundingClientRect();
+        const rows = [...document.querySelectorAll('.settings-line')];
+        const row = document.querySelector('.settings-line.is-current');
+        const name = row.querySelector('.settings-group-name').getBoundingClientRect();
+        const value = row.querySelector('.settings-group-value').getBoundingClientRect();
+        const prev = row.querySelector('[data-i="-1"]').getBoundingClientRect(), next = row.querySelector('[data-i="1"]').getBoundingClientRect();
+        return rows.length === 14 && list.right < preview.left && preview.right <= innerWidth && list.bottom < innerHeight
+          && rows.every(el => el.querySelector('.settings-group-name').getBoundingClientRect().right < el.querySelector('.setting-value').getBoundingClientRect().left)
+          && name.right < prev.left && Math.abs(prev.right - value.left) < 1 && Math.abs(next.left - value.right) < 1
+          && document.querySelector('.settings-head').getBoundingClientRect().bottom < preview.top;
       });
-      check('Settings group arrows stay separate from their copy at ' + width, groups.length === 6 && groups.every(gap => gap >= 31.5), groups);
+      check('All settings fit and chevrons bracket only the value at ' + width, settingsFit);
       await wallpaper();
       const caption = await current.locator('.wallpaper-preview-name').evaluate(e => {
         const scale = document.getElementById('stage').getBoundingClientRect().width / 1920;
@@ -410,6 +425,131 @@ try {
       });
       check('Wallpaper name and count retain their separation at ' + width, Math.abs(caption - 24) < .5, caption);
     }
+  });
+  await run('Frame geometry, Horizon and HDMI shortcuts', async () => {
+    await page();
+    check('Existing settings keep the edge-to-edge layout and visible Home', (await state()).frame === 'off' && (await state()).idle === 'off');
+    await look({ layout: 'horizon', font: 'allo', focus: 'solid', wall: 'summer' });
+    check('Allo is a packaged, loaded choice', (await state()).fonts.loaded.includes('allo'));
+    const positions = () => current.locator('.horizon-app').evaluateAll(rows => rows.map(el => el.offsetLeft));
+    const slots = await positions();
+    await nav('right', 'right', 'right', 'right', 'right', 'right', 'right', 'right');
+    check('All nine favourites stay in place through the last slot', slots.length === 9 && same(slots, await positions()) && (await state()).selected === 'applemusic' && same((await stored()).home, PRIMARY));
+    await group('layout'); await choice('title', 'above'); await ready(); await scene('home');
+    check('Above follows the current favourite', (await stored()).title === 'above' && await current.locator('#horizonName').innerText() === 'Apple Music');
+    for (const layout of ['horizon', 'list', 'dock']) {
+      for (const width of [1920, 1280]) {
+        await current.setViewportSize({ width, height: width * 9 / 16 });
+        await current.waitForFunction(() => Math.abs(document.querySelector('#stage').getBoundingClientRect().width - innerWidth) < 0.2);
+        for (const [frame, depth] of [['slim', 48], ['wide', 84], ['off', 0]]) {
+          await look({ layout, frame });
+          await current.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+          const ok = await current.evaluate(expected => {
+            const screen = document.querySelector('.scene').getBoundingClientRect();
+            const box = document.querySelector('.aperture').getBoundingClientRect();
+            const edges = [box.left - screen.left, box.top - screen.top, screen.right - box.right, screen.bottom - box.bottom];
+            const active = [...document.querySelectorAll('.home .is-focus[data-action]')].find(el => el.getClientRects().length).getBoundingClientRect();
+            return edges.every(d => Math.abs(d - expected) < 0.2) && active.left >= box.left && active.right <= box.right && active.top >= box.top && active.bottom <= box.bottom && ShoreQA.where().focusCount === 1;
+          }, depth * width / 1920);
+          check('Even inset and visible last favourite ' + [layout, width, frame].join('/'), ok);
+        }
+      }
+      await look({ controls: 'icons', frame: 'wide' });
+      await nav(layout === 'list' ? 'right' : 'up');
+      await nav(...Array(3).fill(layout === 'list' ? 'down' : 'right'));
+      check('Visible Inputs control has a label in ' + layout, (await state()).focusAction === 'util.inputs' && await current.locator('#utilFocusLabel').innerText() === 'Inputs');
+      await nav('back');
+      await current.evaluate(() => { __tv.holdInputs = true; });
+      await nav(layout === 'list' ? 'left' : 'down');
+      check('Direct shortcut opens Inputs from ' + layout, (await state()).settingsGroup === 'inputs' && (await state()).focusAction === 'settings.back');
+      await current.evaluate(() => __tv.inputRequests.shift()());
+      check('Delayed discovery focuses the first port', (await state()).focusAction === 'input.1');
+      await nav('back');
+      check('Back restores the same favourite on ' + layout, (await state()).focusAction === 'home.app.applemusic');
+    }
+    await current.evaluate(() => { __tv.holdInputs = false; __tv.inputDiscoveryFailure = true; });
+    await nav('down'); await current.waitForFunction(() => ShoreQA.state().focusAction === 'inputs.retry');
+    await current.evaluate(() => { __tv.inputDiscoveryFailure = false; }); await nav('ok');
+    await current.waitForFunction(() => ShoreQA.state().focusAction === 'input.1');
+    check('Retry restores a port without switching inputs', await current.evaluate(() => !__tv.calls.length));
+    await closePage(); await page({ seed: baseline({ dock: ['netflix'], layout: 'horizon' }) });
+    await nav('left', 'right');
+    check('Single favourite is centred and cannot wrap', same(await positions(), [796]) && (await state()).focusAction === 'home.app.netflix');
+  });
+  await run('Horizon labels track the focus marker', async () => {
+    const long = 'A very long installed app name '.repeat(4).trim();
+    const seed = baseline({ layout: 'horizon', title: 'compact', frame: 'wide', font: 'allo',
+      dock: [EXTRA, ...PRIMARY.slice(1, 8), 'hdmi-2'], devices: { 2: 'switch' },
+      appRecords: [{ id: EXTRA, appId: EXTRA, name: long }, { id: 'hdmi-2', input: 2 }] });
+    await page({ seed });
+    check('Old Small choice maps to Above', (await state()).title === 'above');
+    const geometry = () => current.evaluate(async () => {
+      const marker = document.querySelector('#horizonFocus'), name = document.querySelector('#horizonName');
+      await Promise.all(marker.getAnimations().map(animation => animation.finished));
+      const bounds = document.querySelector('.aperture').getBoundingClientRect();
+      const icon = document.querySelector('.horizon-app.is-focus').getBoundingClientRect();
+      const label = name.getBoundingClientRect(), bar = marker.getBoundingClientRect(), style = getComputedStyle(name);
+      return {
+        aligned: Math.abs(bar.left - (icon.left + icon.right) / 2) < 1,
+        centred: Math.abs(label.left + label.width / 2 - bar.left) < 1,
+        clear: ShoreQA.state().title === 'below' ? label.top > icon.bottom : label.bottom < bar.top,
+        fits: label.left > bounds.left && label.right < bounds.right && label.bottom < bounds.bottom,
+        text: name.textContent, clipped: name.scrollWidth > name.clientWidth,
+        axes: style.fontVariationSettings, weight: style.fontWeight
+      };
+    });
+    for (const title of ['below', 'above']) {
+      await look({ title, font: title === 'below' ? 'allo' : 'allofriendly' });
+      const normal = await geometry();
+      check('Allo uses the expected shape and lighter weight ' + title,
+        normal.weight === '420' && normal.axes === (title === 'below' ? '"ROND" 0' : '"ROND" 50'), normal);
+      check('Short label centres on Netflix ' + title, normal.aligned && normal.centred && normal.fits && normal.clear && normal.text === 'Netflix', normal);
+      await nav('left');
+      const first = await geometry();
+      check('Long first name stays inside the frame ' + title, first.aligned && first.clear && first.fits && first.clipped && first.text === long, first);
+      await nav(...Array(8).fill('right'));
+      const last = await geometry();
+      check('Last input stays readable after rapid moves ' + title, last.aligned && last.clear && last.fits && !last.clipped && last.text === 'Nintendo Switch · HDMI 2', last);
+      await nav('up');
+      check('Moving to utilities hides the app label and marker', await current.locator('#horizonFocus').isHidden());
+      await nav('back', ...Array(7).fill('left'));
+    }
+  });
+  await run('Artwork at idle and safe wake', async () => {
+    await page({}, p => p.clock.install());
+    await current.emulateMedia({ reducedMotion: 'reduce' });
+    const shade = () => current.locator('#scene').evaluate(el => Number(getComputedStyle(el, '::after').opacity));
+    check('Older preferences default to 85% when idle', (await state()).brightness === '85' && await shade() === 0);
+    await group('frame');
+    check('Brightness waits for an idle timer', await current.locator('.section-brightness [aria-disabled="true"]').count() === 4);
+    await choice('idle', '20'); await ready();
+    check('Timer shows dimmed artwork in Settings without making the app idle', await shade() === .15 && !(await state()).resting);
+    for (const level of ['55', '85', '100', '70']) {
+      await choice('brightness', level); await ready();
+      check('Idle preview and saved brightness agree at ' + level, await shade() === (100 - Number(level)) / 100 && (await stored()).look.brightness === level);
+    }
+    const wait = () => current.clock.fastForward(21000);
+    await wait();
+    check('Panels stay visible', !(await state()).resting && (await stored()).idle === '20');
+    await scene('home');
+    await current.clock.fastForward(15000); await nav('right'); await current.clock.fastForward(10000);
+    check('Interaction resets the idle period', !(await state()).resting);
+    const focus = (await state()).focusAction;
+    check('Active Home keeps full brightness', await shade() === 0);
+    await wait();
+    check('Resting Home dims to the selected level', await shade() === .30);
+    check('The picture stays loaded at rest', (await state()).resting && await current.locator('.is-resting #photo').evaluate(el => el.naturalWidth > 0));
+    for (const key of ['Enter', 'ArrowRight', 'Escape']) {
+      await current.keyboard.down(key); await current.keyboard.down(key); await current.keyboard.up(key);
+      const s = await state();
+      check('A held ' + key + ' only wakes Home', !s.resting && await shade() === 0 && s.view === 'home' && s.focusAction === focus && await current.evaluate(() => !__tv.calls.length));
+      await wait();
+      check('The next idle period starts after ' + key, (await state()).resting);
+    }
+    await current.evaluate(() => __setHidden(true)); await wait(); await current.evaluate(() => __setHidden(false));
+    check('Warm return starts with controls visible', !(await state()).resting);
+    await look({ bg: 'light' }); await wait();
+    check('Flat backgrounds never hide Home', !(await state()).resting && (await state()).idle === '20');
   });
   await run('HDMI input chooser and recovery', async () => {
     await page();
@@ -474,7 +614,8 @@ try {
     check('Missing pinned input reports an error without switching', (await current.locator('#stage').innerText()).includes('no longer available') && await current.evaluate(() => !__tv.calls.length));
     await closePage(); await page(); await group('samsung'); await act('samsung.inputs');
     await current.waitForSelector('[data-action="inputs.device.1"]');
-    await nav('down', 'right');
+    check('Inputs starts on the first port', (await state()).focusAction === 'input.1');
+    await nav('right');
     check('Right from an input reaches its Device button', (await state()).focusAction === 'inputs.device.1', (await state()).focusAction);
     await nav('ok'); await current.waitForFunction(() => ShoreQA.state().settingsGroup === 'device');
     const types = await radios();
@@ -494,7 +635,10 @@ try {
     check('Editor uses the chosen name', (await current.locator('[data-action="editor.add.hdmi-1"]').innerText()).includes('PlayStation'));
     await remove('stremio'); await act('editor.add.hdmi-1');
     await current.reload(); await ready(); await scene('home');
-    check('Home tile keeps the chosen name and icon after reload', (await current.locator('[data-action="home.app.hdmi-1"]').innerText()).includes('PlayStation') && await current.locator('[data-action="home.app.hdmi-1"] [data-mark="playstation"]').count() === 1);
+    await look({layout: 'horizon', font: 'allo', frame: 'wide'});
+    check('Horizon distinguishes the HDMI pin by its port', (await current.locator('.horizon-app .port-tag').innerText()) === 'HDMI 1');
+    await look({layout: 'dock'});
+    check('Home tile keeps the chosen name and icon after reload', (await current.locator('.dock [data-action="home.app.hdmi-1"]').innerText()).includes('PlayStation') && await current.locator('.dock [data-action="home.app.hdmi-1"] [data-mark="playstation"]').count() === 1);
     await group('samsung'); await act('samsung.inputs'); await current.waitForSelector('[data-action="inputs.device.1"]');
     await act('inputs.device.1'); await current.evaluate(() => { window.__failWrites = true; });
     await act('device.xbox');
@@ -626,7 +770,7 @@ try {
   });
   await run('Appearance axes, fonts, scaling and matching materials', async () => {
     await page();
-    for (const bg of ['dark', 'light', 'photo']) for (const layout of ['list', 'dock']) for (const focus of ['type', 'glass']) {
+    for (const bg of ['dark', 'light', 'photo']) for (const layout of ['list', 'dock', 'horizon']) for (const focus of ['type', 'glass', 'solid']) {
       await look({ bg, layout, focus }); const s = await state();
       check('Independent axes ' + [bg, layout, focus].join('/'), s.look.bg === bg && s.look.layout === layout && s.look.focus === focus && s.shown.bg === bg, s.look);
     }
@@ -636,17 +780,17 @@ try {
     const fonts = (await state()).fonts.available; check('Font catalogue includes default', fonts.includes('manrope'));
     for (const font of fonts) {
       await look({ font }); check('Font ' + font + ' settles', (await state()).look.font === font && (await state()).shown.font === font);
-      if (font === 'newsreader') {
-        for (const layout of ['list', 'dock']) for (const controls of ['icons', 'both', 'text']) {
+      if (font === 'newsreader' || font === 'allo') {
+        for (const layout of ['list', 'dock', 'horizon']) for (const controls of ['icons', 'both', 'text']) {
           await look({ layout, controls });
-          const wrong = await current.evaluate(() => [...document.querySelectorAll('.home .clock, .home .u, .home .u-label, .home .ph-name, .home .tile .label, .home .app-focus-name, .home .util-focus-label, .home .wall-keep')].filter(e => !/Newsreader/.test(getComputedStyle(e).fontFamily)).map(e => ({ cls: e.className, font: getComputedStyle(e).fontFamily })));
-          check('Newsreader covers Home text ' + layout + '/' + controls, wrong.length === 0, wrong);
+          const wrong = await current.evaluate(name => [...document.querySelectorAll('.horizon-name, .home .clock, .home .u, .home .u-label, .home .ph-name, .home .tile .label, .home .app-focus-name, .home .util-focus-label, .home .wall-keep')].filter(e => !getComputedStyle(e).fontFamily.toLowerCase().includes(name)).map(e => ({ cls: e.className, font: getComputedStyle(e).fontFamily })), font);
+          check(font + ' covers Home text ' + layout + '/' + controls, wrong.length === 0, wrong);
         }
       }
     }
     await look({ font: 'manrope' });
     for (const wall of walls) { await look({ wall: wall.id }); check('Wallpaper ' + wall.id + ' has matching bundle', (await state()).shown.wall === wall.id && (await state()).wallpaper === wall.id); }
-    for (const layout of ['list', 'dock']) for (const width of [1920, 1280]) {
+    for (const layout of ['list', 'dock', 'horizon']) for (const width of [1920, 1280]) {
       await current.setViewportSize({ width, height: width * 9 / 16 }); await look({ layout });
       await current.waitForFunction(w => Math.abs(document.getElementById('stage').getBoundingClientRect().width - w) < 1, width);
       const g = await current.evaluate(() => { const b = document.getElementById('stage').getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height, focus: ShoreQA.where().focusCount }; });
@@ -657,15 +801,115 @@ try {
     check('No prototype lab controls in production', await current.evaluate(() => !document.querySelector('[data-lab], #lab, #side') && !document.querySelector('script[src*="prototype"]')));
     const before = (await state()).look; await current.reload(); await ready(); check('Appearance survives reload', same((await state()).look, before));
   });
+  await run('Settings inline adjustments and live idle preview', async () => {
+    await page(); await current.emulateMedia({ reducedMotion: 'reduce' });
+    await scene('settings');
+    const before = await settingsSnapshot();
+    await nav('down', 'up');
+    check('The live Dock focus is visible but only Settings takes input', await current.locator('#scene .tile.is-focus').isVisible() && (await call('where')).focusCount === 1 && !(await call('actions')).some(a => a.startsWith('home.app.')));
+    check('Vertical movement only changes row focus', same(await settingsSnapshot(), before) && (await state()).focusAction === 'settings.group.layout');
+    await nav('right', 'down', 'right', 'down', 'right');
+    const changed = await state();
+    check('Adjust layout, name and controls without leaving Settings', changed.view === 'settings' && changed.layout === 'horizon' && changed.title === 'above' && changed.controls === 'text'
+      && (await stored()).look.title === 'above' && await current.locator('.at-settings.l-horizon.title-above.u-text #horizonName').isVisible());
+    await nav('down', 'right'); await ready();
+    check('A font adjustment updates the displayed preview', (await state()).shown.font === (await state()).fonts.available[1] && (await state()).view === 'settings');
+    await nav('down', 'right', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'down', 'right', 'down', 'left');
+    const idle = await state();
+    check('Horizon skips material, enables frame colour and previews idle brightness', idle.focusAction === 'settings.group.brightness' && idle.frame === 'slim' && idle.border === 'sand'
+      && idle.focus === 'solid' && idle.idle === '20' && idle.brightness === '70' && !idle.resting && await current.locator('#scene.idle-preview').count() === 1);
+    check('Quick choices keep one visible remote focus at the bottom', (await call('where')).focusCount === 1 && await current.locator('.settings-group.is-focus').evaluate(el => {
+      const row = el.getBoundingClientRect(), list = el.closest('.settings-overview').getBoundingClientRect();
+      return row.y >= list.y && row.bottom <= list.bottom + 1;
+    }));
+    await nav('ok');
+    check('OK opens all values on the same setting', (await state()).focusAction === 'choice.brightness.70');
+    await nav('back', 'up', 'up', 'up', 'up', 'right');
+    check('Rotation changes inline and leaves the idle preview', (await stored()).mode === 'open' && !(await current.locator('#scene').evaluate(el => el.classList.contains('idle-preview'))));
+    await nav('ok'); await act('settings.back');
+    check('Direct rotation options return to the same row', (await state()).focusAction === 'settings.group.rotation');
+    await nav('back');
+    check('One Back returns to the configured Home', (await state()).view === 'home' && await current.locator('.at-home.l-horizon.frame-slim.border-sand #horizonName').isVisible());
+    await current.reload(); await ready();
+    check('Quick settings survive restart', (await state()).brightness === '70' && (await state()).title === 'above' && (await state()).controls === 'text');
+  });
+  await run('Settings inline wallpaper and failed writes', async () => {
+    await page(); await scene('settings');
+    const before = await settingsSnapshot();
+    await nav(...Array(7).fill('down'), 'right', 'right', 'right'); await ready();
+    check('Rapid steps load and save only the last wallpaper', (await state()).shown.wall === walls[3].id && (await state()).writes === before.writes + 1
+      && await current.evaluate(ids => !performance.getEntriesByType('resource').some(e => ids.some(id => e.name.endsWith('/' + id + '.jpg'))), [walls[1].id, walls[2].id]));
+    await nav('ok', 'down', 'back'); await ready();
+    check('Gallery returns directly to Wallpaper with the quick choice intact', (await state()).focusAction === 'settings.group.wall' && (await state()).shown.wall === walls[3].id);
+    await nav('right', 'back'); await current.waitForTimeout(300);
+    check('Back cancels pending wallpaper work', !(await state()).pending && (await state()).view === 'home' && (await stored()).wall === walls[3].id);
+    await scene('settings');
+    await current.locator('.is-current .setting-step[data-i="-1"]').click(); await ready();
+    check('Pointer step changes wallpaper in place', (await state()).view === 'settings' && (await stored()).wall === walls[2].id);
+    await nav(...Array(7).fill('up')); await current.evaluate(() => { __failWrites = true; });
+    await nav('right');
+    check('Failed inline adjustment keeps the saved layout and offers retry', (await stored()).layout === 'dock' && (await state()).layout === 'dock' && /try again/i.test(await current.locator('.settings-help').innerText()));
+    await current.evaluate(() => { __failWrites = false; }); await nav('ok');
+    check('OK retries the failed adjustment in place', (await state()).view === 'settings' && (await stored()).layout === 'horizon');
+    await nav(...Array(5).fill('down'), 'right');
+    check('Flat backgrounds retain unavailable controls in place', (await state()).bg === 'light' && await current.locator('.settings-group').count() === 14
+      && await current.locator('.settings-group:disabled').evaluateAll(els => els.map(e => e.dataset.id).join(',') === 'apps,material,wall,rotation,border,idle,brightness'));
+  });
+  await run('Settings fixed positions, disabled rows and header actions', async () => {
+    await page(); await look({ wall: 'aurora', layout: 'horizon', frame: 'slim', idle: '20', controls: 'icons', font: 'allo', focus: 'solid' });
+    await scene('settings');
+    const positions = () => current.locator('.settings-group').evaluateAll(els => els.map(e => {
+      const r = e.getBoundingClientRect();
+      return [e.dataset.id, r.x, r.y, r.width, r.height];
+    }));
+    for (const width of [1920, 1280]) {
+      await current.setViewportSize({ width, height: width * 9 / 16 });
+      await current.waitForFunction(w => Math.abs(document.getElementById('stage').getBoundingClientRect().width - w) < 1, width);
+      const initial = await positions(), frame = await previewFrame();
+      for (const layout of ['list', 'dock', 'horizon']) {
+        for (const patch of [{ bg: 'light', idle: 'off', frame: 'off' }, { bg: 'photo', frame: 'wide', idle: '60' }]) {
+          await look({ layout, ...patch });
+          check('Rows and preview stay fixed ' + [width,layout,patch.bg].join('/'), initial.length === 14 && same(await positions(), initial) && same(await previewFrame(), frame) && (await call('where')).focusCount === 1);
+        }
+      }
+      await nav('ok');
+      const panels = () => current.locator('.detail-layout .setting-section').evaluateAll(els => els.map(e => [e.id, e.getBoundingClientRect().top]));
+      const layoutRows = await panels();
+      await choice('layout', 'dock'); await ready();
+      check('Layout options stay in place at ' + width, layoutRows.length === 4 && same(layoutRows, await panels()) && same(frame, await previewFrame()) && await current.locator('.section-title [aria-disabled="true"]').count() === 2);
+      await choice('layout', 'horizon'); await ready(); await nav('back');
+      check('Leaving the panel preserves both axes at ' + width, same(await positions(), initial) && same(await previewFrame(), frame));
+    }
+    const saved = await settingsSnapshot();
+    await current.locator('.settings-group[data-id="apps"]').click({ force: true });
+    check('Disabled rows ignore pointer activation', (await state()).focusAction === 'settings.group.layout' && same(await settingsSnapshot(), saved));
+    await nav('down');
+    check('Disabled App display is skipped on Horizon', (await state()).focusAction === 'settings.group.title');
+    await nav('ok'); await choice('layout', 'list'); await ready(); await nav('back');
+    check('A disabled return target hands focus to Layout', (await state()).focusAction === 'settings.group.layout' && (await call('where')).focusCount === 1);
+    await nav('up');
+    check('Up reaches Apps on Home', (await state()).focusAction === 'settings.editor');
+    await nav('right','ok','back');
+    check('Samsung returns to its header button', (await state()).focusAction === 'settings.group.samsung');
+    await nav('right', 'right');
+    check('Back to Home is a focusable button at the header edge', (await state()).focusAction === 'settings.done' && (await call('where')).focusCount === 1);
+    await nav('down');
+    check('Down re-enters the first row', (await state()).focusAction === 'settings.group.layout');
+    await nav('up', 'ok');
+    check('OK on Back to Home returns to the launcher', (await state()).view === 'home' && (await call('where')).focusCount === 1);
+    await scene('settings'); await current.locator('[data-action="settings.done"]').click();
+    check('Pointer Back to Home leaves Settings', (await state()).view === 'home');
+  });
   await run('Settings overview and visible choices', async () => {
     await page(); await scene('settings');
-    const expected = ['settings.group.background', 'settings.group.layout', 'settings.group.typography', 'settings.group.focus', 'settings.editor', 'settings.group.samsung'];
-    check('Overview has all six settings groups', same((await call('actions')).filter(a => expected.includes(a)).sort(), expected.slice().sort()));
+    const expected = ['settings.group.background', 'settings.group.layout', 'settings.group.frame', 'settings.group.typography', 'settings.group.focus', 'settings.editor', 'settings.group.samsung'];
+    check('Overview has all seven settings groups', same((await call('actions')).filter(a => expected.includes(a)).sort(), expected.slice().sort()));
     const specs = {
       background: { bg: ['dark', 'light', 'photo'] },
-      layout: { layout: ['list', 'dock'], apps: ['icons', 'both', 'text'], controls: ['icons', 'both', 'text'] },
+      frame: { frame: ['off', 'slim', 'wide'], border: ['paper', 'sand', 'charcoal'], idle: ['off', '20', '60', '300'], brightness: ['55', '70', '85', '100'] },
+      layout: { layout: ['list', 'dock', 'horizon'], apps: ['icons', 'both', 'text'], title: ['below', 'above'], controls: ['icons', 'both', 'text'] },
       typography: { font: (await state()).fonts.available },
-      focus: { focus: ['type', 'glass'], material: ['soft', 'frost', 'tint'] }
+      focus: { focus: ['type', 'glass', 'solid'], material: ['soft', 'frost', 'tint'] }
     };
     for (const [name, axes] of Object.entries(specs)) {
       await group(name);
@@ -691,9 +935,9 @@ try {
     const samsungActions = await call('actions');
     check('Samsung group shows both native actions', samsungActions.includes('samsung.home') && samsungActions.includes('samsung.settings'));
   });
-  await run('Settings focus never changes the applied Home', async () => {
+  await run('Settings detail focus never changes the applied Home', async () => {
     await page();
-    for (const name of ['background', 'layout', 'typography', 'focus', 'samsung']) {
+    for (const name of ['background', 'layout', 'frame', 'typography', 'focus', 'samsung']) {
       await group(name); const before = await settingsSnapshot();
       const visited = new Set();
       for (const direction of ['right', 'right', 'down', 'left', 'left', 'down', 'right', 'right', 'down', 'left', 'up', 'up', 'up', 'right']) {
@@ -732,11 +976,13 @@ try {
     await page();
     const specs = [
       ['background', 'bg', ['dark', 'light', 'photo']],
-      ['layout', 'layout', ['list', 'dock']],
+      ['layout', 'layout', ['list', 'horizon', 'dock']],
+      ['frame', 'frame', ['slim', 'wide']],
+      ['frame', 'border', ['charcoal', 'sand', 'paper']],
       ['layout', 'apps', ['icons', 'text', 'both']],
       ['layout', 'controls', ['text', 'both', 'icons']],
       ['typography', 'font', (await state()).fonts.available],
-      ['focus', 'focus', ['type', 'glass']],
+      ['focus', 'focus', ['type', 'solid', 'glass']],
       ['focus', 'material', ['frost', 'tint', 'soft']]
     ];
     for (const [name, axis, values] of specs) {
@@ -748,7 +994,7 @@ try {
         const after = await settingsSnapshot(), rows = await radios();
         const expectedWrites = before.writes + (before.committed[axis] === value ? 0 : 1);
         const untouched = { ...after.committed, [axis]: before.committed[axis] };
-        const prefix = { bg: 'bg', layout: 'l', apps: 'a', controls: 'u', focus: 'f', material: 'm', font: 'font' }[axis];
+        const prefix = { bg: 'bg', layout: 'l', frame: 'frame', border: 'border', apps: 'a', controls: 'u', focus: 'f', material: 'm', font: 'font' }[axis];
         const shown = !Object.hasOwn(after.shown, axis) || after.shown[axis] === value;
         check(axis + ' OK applies ' + value + ' once', after.committed[axis] === value && shown && after.rendered.includes(prefix + '-' + value) && same(untouched, before.committed) && expectedWrites === after.writes && after.storageAttempts - before.storageAttempts === expectedWrites - before.writes && rows.some(r => r.action === 'choice.' + axis + '.' + value && r.checked === 'true'), { before, after, rows });
       }
@@ -878,7 +1124,7 @@ try {
     for (const width of [1920, 1280]) {
       await current.setViewportSize({ width, height: width * 9 / 16 });
       await current.waitForFunction(w => Math.abs(document.getElementById('stage').getBoundingClientRect().width - w) < 1, width);
-      for (const name of ['background', 'layout', 'typography', 'focus', 'samsung', 'rotation']) {
+      for (const name of ['background', 'layout', 'frame', 'typography', 'focus', 'samsung', 'rotation']) {
         await group(name === 'rotation' ? 'background' : name);
         if (name === 'rotation') await act('background.rotation');
         const geometry = await current.evaluate(() => {
@@ -928,7 +1174,7 @@ try {
       await act('background.wallpaper');
       await current.waitForFunction(() => ShoreQA.state().view === 'wallpaper');
       const names = await current.locator('.wallpaper-choice .setting-name').allTextContents();
-      check(layout + ' Wallpaper shows all fifteen named choices at ' + width, same(names, walls.map(w => w.name)), names);
+      check(layout + ' Wallpaper shows all named choices at ' + width, same(names, walls.map(w => w.name)), names);
       check('Wallpaper entry keeps the existing Home frame ' + layout + '/' + width, same(await previewFrame(), frame));
       const first = await wallpaperListGeometry();
       check('Wallpaper list shows about six rows with contained labels ' + layout + '/' + width, first.fullyVisible.length >= 5 && first.fullyVisible.length <= 6 && first.partlyVisible.length <= 7 && first.clippedParts.length === 0 && first.fullyVisible.includes(first.focus) && (await call('where')).focusCount === 1, first);

@@ -274,7 +274,7 @@ with zipfile.ZipFile(target, 'a') as archive:
     def test_public_check_reads_index_and_history(self):
         for name in ['scripts/check-public.py', 'scripts/font_assets.py', 'scripts/local_config.py', 'scripts/private_files.py',
                      'app/assets/fonts/SOURCES.json', 'app/assets/manrope.woff2', 'app/assets/manrope-OFL.txt',
-                     'app/assets/fonts/geist/OFL.txt', 'app/assets/fonts/newsreader/OFL.txt']:
+                     'app/assets/fonts/geist/OFL.txt', 'app/assets/fonts/newsreader/OFL.txt', 'app/assets/fonts/allo/OFL.txt']:
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(b'[]' if name.endswith('SOURCES.json') else (ROOT / name).read_bytes())

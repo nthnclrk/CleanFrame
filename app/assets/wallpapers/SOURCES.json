@@ -148,5 +148,155 @@
     "tone": "light",
     "credit": "Cristina Gottardi",
     "source": "https://unsplash.com/photos/CSpjU6hYo_0"
+  },
+  {
+    "id": "fuji",
+    "name": "Red Fuji",
+    "src": "assets/wallpapers/fuji.jpg",
+    "thumb": "assets/wallpapers/fuji-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "light",
+    "credit": "Katsushika Hokusai",
+    "source": "https://www.metmuseum.org/art/collection/search/57007"
+  },
+  {
+    "id": "summer",
+    "name": "Golden summer",
+    "src": "assets/wallpapers/summer.jpg",
+    "thumb": "assets/wallpapers/summer-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "light",
+    "credit": "Arthur Streeton",
+    "source": "https://commons.wikimedia.org/wiki/File:Arthur_Streeton_-_Golden_summer,_Eaglemont_-_Google_Art_Project.jpg"
+  },
+  {
+    "id": "gale",
+    "name": "Northeaster",
+    "src": "assets/wallpapers/gale.jpg",
+    "thumb": "assets/wallpapers/gale-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "dark",
+    "credit": "Winslow Homer",
+    "source": "https://www.metmuseum.org/art/collection/search/11130"
+  },
+  {
+    "id": "composition",
+    "name": "Composition VIII",
+    "src": "assets/wallpapers/composition.jpg",
+    "thumb": "assets/wallpapers/composition-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "light",
+    "credit": "Wassily Kandinsky",
+    "source": "https://commons.wikimedia.org/wiki/File:Wassily_Kandinsky_Composition_VIII.jpg"
+  },
+  {
+    "id": "peak",
+    "name": "Lander’s Peak",
+    "src": "assets/wallpapers/peak.jpg",
+    "thumb": "assets/wallpapers/peak-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "dark",
+    "credit": "Albert Bierstadt",
+    "source": "https://www.metmuseum.org/art/collection/search/10154"
+  },
+  {
+    "id": "tidal",
+    "name": "Tidal flats",
+    "src": "assets/wallpapers/tidal.jpg",
+    "thumb": "assets/wallpapers/tidal-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "light",
+    "credit": "Rod Long",
+    "source": "https://unsplash.com/photos/aerial-view-of-a-sandy-coastline-with-shallow-turquoise-water-iqBc91jdqoQ"
+  },
+  {
+    "id": "meadow",
+    "name": "Misty meadow",
+    "src": "assets/wallpapers/meadow.jpg",
+    "thumb": "assets/wallpapers/meadow-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "light",
+    "credit": "Valentina Stanoaie",
+    "source": "https://unsplash.com/photos/misty-rolling-hills-with-scattered-trees-at-sunrise--ri6l0sMJxU"
+  },
+  {
+    "id": "dunes",
+    "name": "Windblown sand",
+    "src": "assets/wallpapers/dunes.jpg",
+    "thumb": "assets/wallpapers/dunes-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "light",
+    "credit": "ruedi häberli",
+    "source": "https://unsplash.com/photos/soft-sand-dunes-with-gentle-curves-under-soft-light-mAFOFX6iEus"
+  },
+  {
+    "id": "falls",
+    "name": "Moss falls",
+    "src": "assets/wallpapers/falls.jpg",
+    "thumb": "assets/wallpapers/falls-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "dark",
+    "credit": "Federica Galli",
+    "source": "https://unsplash.com/photos/waterfall-and-rocky-cliff-with-moss-V-MASKSq4vI"
+  },
+  {
+    "id": "salt",
+    "name": "Pink Lake",
+    "src": "assets/wallpapers/salt.jpg",
+    "thumb": "assets/wallpapers/salt-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "light",
+    "credit": "Chengbo Zheng",
+    "source": "https://unsplash.com/photos/abstract-aerial-view-of-pink-salt-flats-and-mineral-deposits-RgQxKFQXTxw"
+  },
+  {
+    "id": "winter",
+    "name": "Winter river",
+    "src": "assets/wallpapers/winter.jpg",
+    "thumb": "assets/wallpapers/winter-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "light",
+    "credit": "Sylwester Krawczyk",
+    "source": "https://unsplash.com/photos/misty-river-flowing-through-a-frosty-winter-landscape-at-sunrise-JwdGDWMT2OE"
+  },
+  {
+    "id": "haze",
+    "name": "Sea haze",
+    "src": "assets/wallpapers/haze.jpg",
+    "thumb": "assets/wallpapers/haze-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "light",
+    "credit": "Birgit Steven-Lahno",
+    "source": "https://unsplash.com/photos/soft-pastel-sky-over-a-tranquil-misty-ocean-laxYMoauZM0"
+  },
+  {
+    "id": "birches",
+    "name": "Autumn birches",
+    "src": "assets/wallpapers/birches.jpg",
+    "thumb": "assets/wallpapers/birches-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "light",
+    "credit": "Eugene Golovesov",
+    "source": "https://unsplash.com/photos/autumn-trees-with-golden-foliage-in-a-forest-DehikaLlktU"
+  },
+  {
+    "id": "crossing",
+    "name": "Night crossing",
+    "src": "assets/wallpapers/crossing.jpg",
+    "thumb": "assets/wallpapers/crossing-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "dark",
+    "credit": "Tom Audagna",
+    "source": "https://unsplash.com/photos/a-lone-boat-sails-across-a-dark-calm-ocean-Mmg9jUYst5k"
+  },
+  {
+    "id": "aurora",
+    "name": "Northern lights",
+    "src": "assets/wallpapers/aurora.jpg",
+    "thumb": "assets/wallpapers/aurora-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "dark",
+    "credit": "Hendrik Morkel",
+    "source": "https://unsplash.com/photos/a-green-aurora-bore-over-a-body-of-water-uMHcl-SJ8Ko"
   }
 ]

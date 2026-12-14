@@ -12,6 +12,7 @@
 <body>
       <main class="stage" id="stage" tabindex="0" aria-label="TV stage, 1920 by 1080. Click it, then use the arrow keys, Enter for OK and Escape for Back.">
         <div class="scene" id="scene">
+        <div class="aperture"><div class="canvas">
         <div class="bg" id="bg" aria-hidden="true">
           <img class="photo" id="photo" alt="">
           <div class="scrim"></div>
@@ -40,6 +41,12 @@
             </div><div class="ph-veil"></div>
           </div>
 
+          <div class="horizon">
+            <div class="horizon-focus" id="horizonFocus" aria-hidden="true">
+              <div class="horizon-name" id="horizonName"></div>
+            </div>
+            <div class="horizon-row" id="horizonRow"></div>
+          </div>
           <div class="dock" id="dock">
             <div class="mat" aria-hidden="true"><img class="mat-img" id="matImg" alt=""><div class="mat-scrim" id="matScrim"></div><div class="mat-veil"></div></div>
             <div class="shelf" id="shelf"><div class="track" id="track"><div class="plate" id="plate"></div></div></div>
@@ -71,6 +78,7 @@
 
         </div>
 
+        </div></div>
         </div>
         <section class="appearance" id="appearance" hidden role="dialog" aria-labelledby="appearanceTitle">
           <div class="settings-back" id="appearanceBack"></div>
@@ -82,6 +90,7 @@
         <div class="sheet" id="sheet" hidden>
           <img class="sheet-bg" id="sheetBg" alt="" aria-hidden="true">
           <div class="sheet-veil" aria-hidden="true"></div>
+          <div class="settings-caption" id="previewCaption"></div>
           <div class="view" id="sheetView" role="dialog" aria-modal="true"></div>
         </div>
         <div class="focus-status" id="focusStatus" aria-live="polite"></div>

@@ -1,6 +1,6 @@
 # Reference TV and verification status
 
-Recorded through 20 October 2026. These results describe the maintainer's TV. Other models, firmware and operating systems need their own checks. Repo-only work must not contact the TV.
+Recorded through 14 December 2026. These results describe the maintainer's TV. Other models, firmware and operating systems need their own checks. Repo-only work must not contact the TV.
 
 Reports from other owners are listed separately in [TV compatibility evidence](compatibility.md). They do not change the reference results below.
 
@@ -18,15 +18,19 @@ Developer Mode is enabled. The developer connection needed a full mains power cy
 
 ## Current app and identity
 
+On 14 December 2026 the reference TV reported a successful in-place installation and launch of the personal 0.9.0 build. Both signing chains matched the previously installed build. The package and application IDs were unchanged. The update did not write native Home or startup settings. The public download is an unsigned build with public fonts only.
+
 CleanFrame 0.6.1 was signed, installed in place and launched on 20 October. The SDK reported installation complete, retained the app in its installed list and returned a successful launch. The author certificate and application identity stayed stable. The original Home/startup recovery snapshot and previous signed 0.6.0 package remain local.
 
 - Package: `nClrkHome1`
 - Application: `nClrkHome1.FrameHome`
 - Display name: `CleanFrame` (earlier builds used `Frame Home Test`)
 
-The current interface has List and Dock, independent appearance choices, an app editor, grouped Settings and fifteen wallpapers. Public builds contain Manrope, Geist and Newsreader. The public-source cleanup changed neither the installed widget nor the native configuration.
+The 0.9.0 interface has List, Dock and Horizon, a live Settings preview, an app editor and 30 wallpapers. Public builds include Manrope, Allo, Geist and Newsreader.
 
 ## Physically confirmed
+
+On development builds before 0.9.0, the owner confirmed Horizon, the live Settings and idle previews, and stable row positions when switching layouts.
 
 The maintainer confirmed that the custom interface appears, opens Netflix and YouTube using the normal remote, and opens Other apps. The physical Home button from Netflix returns to CleanFrame. Netflix handles repeated Back inside its own app; an exit destination was not observed.
 
@@ -34,7 +38,7 @@ Netflix uses `org.tizen.netflix-app`. YouTube uses `9Ur5IzDKqV.TizenYouTube`, wi
 
 ## Pending physical checks
 
-The 0.6.1 installation and launch responses are command evidence. Current rendering, fonts, expanded catalogue, Settings and remote feel still need physical observation. Also pending are native Art Mode's destination, TV settings, corrected Samsung Home escape through `com.samsung.tv.csfs`, and normal power-on after streaming or Art Mode. An earlier report of startup after Netflix was provisional.
+The final 0.9.0 build still needs on-screen confirmation, including the expanded gallery and remote behaviour. Also pending are native Art Mode's destination, TV settings, corrected Samsung Home escape through `com.samsung.tv.csfs`, and normal power-on after streaming or Art Mode. An earlier report of startup after Netflix was provisional.
 
 Browser and package checks establish source behaviour and archive contents. CPU-throttled Chromium timings are development comparisons; they are not TV benchmarks. Current browser checks are described in [testing](testing.md).
 

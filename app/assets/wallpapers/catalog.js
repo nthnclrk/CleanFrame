@@ -226,5 +226,233 @@ window.CleanFrameWallpapers = [
     "listColumn": 0,
     "dockQuiet": false,
     "clockMist": false
+  },
+  {
+    "id": "fuji",
+    "name": "Red Fuji",
+    "src": "assets/wallpapers/fuji.jpg",
+    "thumb": "assets/wallpapers/fuji-thumb.jpg",
+    "tone": "light",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.44,
+    "listColumn": 3,
+    "dockQuiet": false,
+    "clockInset": true,
+    "clockMist": true
+  },
+  {
+    "id": "summer",
+    "name": "Golden summer",
+    "src": "assets/wallpapers/summer.jpg",
+    "thumb": "assets/wallpapers/summer-thumb.jpg",
+    "tone": "light",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.44,
+    "listColumn": 3,
+    "dockQuiet": false,
+    "clockMist": true
+  },
+  {
+    "id": "gale",
+    "name": "Northeaster",
+    "src": "assets/wallpapers/gale.jpg",
+    "thumb": "assets/wallpapers/gale-thumb.jpg",
+    "tone": "dark",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.3,
+    "listColumn": 3,
+    "dockQuiet": false,
+    "clockMist": true
+  },
+  {
+    "id": "composition",
+    "name": "Composition VIII",
+    "src": "assets/wallpapers/composition.jpg",
+    "thumb": "assets/wallpapers/composition-thumb.jpg",
+    "tone": "light",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.44,
+    "listColumn": 3,
+    "dockQuiet": false,
+    "clockMist": true
+  },
+  {
+    "id": "peak",
+    "name": "Lander’s Peak",
+    "src": "assets/wallpapers/peak.jpg",
+    "thumb": "assets/wallpapers/peak-thumb.jpg",
+    "tone": "dark",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.3,
+    "listColumn": 3,
+    "dockQuiet": false,
+    "clockMist": true
+  },
+  {
+    "id": "tidal",
+    "name": "Tidal flats",
+    "src": "assets/wallpapers/tidal.jpg",
+    "thumb": "assets/wallpapers/tidal-thumb.jpg",
+    "tone": "light",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.44,
+    "listColumn": 0,
+    "dockQuiet": true,
+    "clockMist": true
+  },
+  {
+    "id": "meadow",
+    "name": "Misty meadow",
+    "src": "assets/wallpapers/meadow.jpg",
+    "thumb": "assets/wallpapers/meadow-thumb.jpg",
+    "tone": "light",
+    "ut": {
+      "tr": "mist",
+      "br": "light"
+    },
+    "frostVeil": 0.44,
+    "listColumn": 4,
+    "dockQuiet": true,
+    "clockMist": true
+  },
+  {
+    "id": "dunes",
+    "name": "Windblown sand",
+    "src": "assets/wallpapers/dunes.jpg",
+    "thumb": "assets/wallpapers/dunes-thumb.jpg",
+    "tone": "light",
+    "ut": {
+      "tr": "dark",
+      "br": "mist"
+    },
+    "frostVeil": 0.5,
+    "listColumn": 3,
+    "dockQuiet": true,
+    "clockMist": false,
+    "clockInk": "#21170e",
+    "dockClockInk": "#362014"
+  },
+  {
+    "id": "falls",
+    "name": "Moss falls",
+    "src": "assets/wallpapers/falls.jpg",
+    "thumb": "assets/wallpapers/falls-thumb.jpg",
+    "tone": "dark",
+    "ut": {
+      "tr": "light",
+      "br": "light"
+    },
+    "frostVeil": 0.2,
+    "listColumn": 0,
+    "dockQuiet": false,
+    "clockMist": true
+  },
+  {
+    "id": "salt",
+    "name": "Pink Lake",
+    "src": "assets/wallpapers/salt.jpg",
+    "thumb": "assets/wallpapers/salt-thumb.jpg",
+    "tone": "light",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.5,
+    "listColumn": 0,
+    "dockQuiet": true,
+    "clockMist": false
+  },
+  {
+    "id": "winter",
+    "name": "Winter river",
+    "src": "assets/wallpapers/winter.jpg",
+    "thumb": "assets/wallpapers/winter-thumb.jpg",
+    "tone": "light",
+    "ut": {
+      "tr": "mist",
+      "br": "light"
+    },
+    "frostVeil": 0.2,
+    "listColumn": 0,
+    "dockQuiet": false,
+    "clockMist": false
+  },
+  {
+    "id": "haze",
+    "name": "Sea haze",
+    "src": "assets/wallpapers/haze.jpg",
+    "thumb": "assets/wallpapers/haze-thumb.jpg",
+    "tone": "light",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.44,
+    "listColumn": 3,
+    "dockQuiet": true,
+    "clockMist": true
+  },
+  {
+    "id": "birches",
+    "name": "Autumn birches",
+    "src": "assets/wallpapers/birches.jpg",
+    "thumb": "assets/wallpapers/birches-thumb.jpg",
+    "tone": "light",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.3,
+    "listColumn": 4,
+    "dockQuiet": false,
+    "clockMist": true
+  },
+  {
+    "id": "crossing",
+    "name": "Night crossing",
+    "src": "assets/wallpapers/crossing.jpg",
+    "thumb": "assets/wallpapers/crossing-thumb.jpg",
+    "tone": "dark",
+    "ut": {
+      "tr": "light",
+      "br": "light"
+    },
+    "frostVeil": 0.12,
+    "listColumn": 0,
+    "dockQuiet": false,
+    "clockMist": false
+  },
+  {
+    "id": "aurora",
+    "name": "Northern lights",
+    "src": "assets/wallpapers/aurora.jpg",
+    "thumb": "assets/wallpapers/aurora-thumb.jpg",
+    "tone": "dark",
+    "ut": {
+      "tr": "light",
+      "br": "light"
+    },
+    "frostVeil": 0.12,
+    "listColumn": 0,
+    "dockQuiet": false,
+    "clockMist": false
   }
 ];

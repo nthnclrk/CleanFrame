@@ -2,15 +2,21 @@
 
 The original publication record below was prepared 20 October 2026. For the current release, use the GitHub release notes and the validation results for its exact revision. CleanFrame began on one personal Samsung The Frame. Very little portability work has been done. The README presents it as a starting point to fork and adapt at the user's own risk.
 
+## Gallery review for 0.9.0
+
+The [ten additional photographs](asset-sources.md#additional-photographs) are available under the [Unsplash License](https://unsplash.com/license), which grants rights to copy, adapt and distribute the images. CleanFrame bundles local backgrounds and their display materials. The launcher provides no photo search or download service. See the [guidance on competing services](https://help.unsplash.com/en/articles/2612332-what-do-you-mean-by-compiling-images-to-replicate-a-similar-or-competing-service).
+
+The originals were retrieved by script outside the Unsplash API. Section 8 of the [service terms](https://unsplash.com/terms) separately restricts automated access. No exception was confirmed for that retrieval. For future additions, download originals through the standard photo pages and use the [offline preparation tools](assets.md#new-or-replacement-photographs). The public-source check does not assess licence or service terms.
+
 ## Source boundary
 
 That initial public source contained the 0.6.1 app, public-font screenshot, development tools, browser tests, setup notes and asset notices. Research folders, design studies, draft writing, unused Grid/optics code and obsolete generated images were removed after the owner's approval. Recoverable copies remain outside the public source.
 
-Paid Pangram fonts, signing keys, account tokens, local device addresses, recovery state and personal signed widgets remain in ignored local storage. Public preview and export use only Manrope, Geist and Newsreader. The public font check also verifies the expected font files and hashes.
+Paid Pangram fonts, signing keys, account tokens, local device addresses, recovery state and personal signed widgets remain in ignored local storage. Public preview and export use only Manrope, Allo, Geist and Newsreader. The public font check also verifies the expected font files and hashes.
 
 ## Asset review
 
-Each of the fifteen wallpaper pages was checked for author and Unsplash licence on 20 October 2026; see [asset sources](asset-sources.md). ABC and SBS icons now use documented MIT Custom Brand Icons sources. Font and icon licence texts are retained. Original code uses MIT; third-party assets keep their own terms in [third-party notices](../THIRD_PARTY_NOTICES.md).
+Each of the fifteen Unsplash pages was checked for author and Unsplash licence on 20 October 2026; see [asset sources](asset-sources.md). ABC and SBS icons now use documented MIT Custom Brand Icons sources. Font and icon licence texts are retained. Original code uses MIT; third-party assets keep their own terms in [third-party notices](../THIRD_PARTY_NOTICES.md).
 
 ## Validation
 

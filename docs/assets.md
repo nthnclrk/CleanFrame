@@ -4,7 +4,7 @@ The app includes all runtime JPEGs, thumbnails, registered material fields, publ
 
 ## Current List and Dock materials
 
-The 0.6 runtime uses fifteen photographs. Each has a background, a thumbnail, a small panel backdrop and four full-stage material JPEGs. The runtime never generates blur or reads photo pixels. Generate selected materials with:
+The gallery contains 30 wallpapers, including 25 photographs and five artworks. Each has a background, a thumbnail, a small panel backdrop and four full-stage material JPEGs. The runtime never generates blur or reads photo pixels. Generate selected materials with:
 
 ```sh
 node scripts/build-materials.mjs summit,goldcoast,sydney,amber,mint,alpine
@@ -17,9 +17,9 @@ Omit the argument to regenerate every catalogue entry. Output goes to ignored `.
 - `field-clear`: 2px blur and saturation 1.06, with no baked veil.
 - `study-soft`: the retained name for the reviewed Dock Soft recipe, including the lower scrim, 14px blur and compressed local variation. The original nine preserve their calibrated tint. New photos use a bounded tint selected from the dock band.
 
-All fields use the centred 1920 x 1080 crop. The small panel backdrop comes from that same Frost field. The six new backgrounds use baseline sRGB JPEG at quality 90 with full chroma; thumbnails use quality 85. Their originals remain unchanged.
+All fields use the centred 1920 x 1080 crop. The small panel backdrop comes from that same Frost field. The five art backgrounds use sRGB JPEG at quality 90 with full chroma and 512 × 288 thumbnails at quality 85. The crops exclude the outer edges of the scans. Red Fuji reserves extra clock space for the inscription. Their originals remain unchanged.
 
-`app/assets/wallpapers/catalog.js` stores names and surface parameters; `app/assets/adaptive-ink.js` stores offline colour choices. New photographs need a rendered review of their List, Dock, clock, controls and all three materials before their metadata is accepted. An average image colour alone does not establish readable text.
+`app/assets/wallpapers/catalog.js` stores names and surface parameters; `app/assets/adaptive-ink.js` stores offline colour choices. New photographs need a rendered review of their List, Dock, Horizon, clock, controls and all three materials before their metadata is accepted. An average image colour alone does not establish readable text.
 
 ## Icon metrics
 
@@ -33,7 +33,13 @@ Full-size original photographs are local inputs and are not required for glass r
 python3 scripts/prepare-wallpapers.py /path/to/originals --ids summit,goldcoast,sydney,amber,mint,alpine
 ```
 
-The retained generator covers all fifteen filenames and writes `.local/materials/wallpapers/`. The original nine keep their macOS `sips` recipe. The new six require Pillow and use the reviewed centred crop and JPEG settings; Pillow is a development dependency only. Supply Golden Hour as `big-sur-golden-hour.jpg` in the originals folder. Install Pillow in a local Python environment when using the six newer photos.
+The generator reads the Unsplash entries in `SOURCES.json` and writes to `.local/materials/wallpapers/`. The first nine photographs keep their macOS `sips` recipe. The next six retain their embedded colour profiles. The original filenames for these 15 are listed in `ORIGINAL_NAMES` in the script.
+
+The ten latest photographs use the wallpaper ID as the filename, for example `tidal.jpg`. Use the full-resolution JPEGs from the [photo pages](asset-sources.md). Pillow with LittleCMS converts tagged originals to sRGB before the centred 16:9 crop. The generator writes 1920 × 1080 backgrounds and 512 × 288 thumbnails. Pillow is only needed for development.
+
+```sh
+python3 scripts/prepare-wallpapers.py /path/to/originals --ids tidal,meadow,dunes,falls,salt,winter,haze,birches,crossing,aurora
+```
 
 For another photo, add its source/credit to `SOURCES.json`, prepare its background and thumbnail, add the gallery entry in `catalog.js`, generate the four registered materials and panel backdrop, then measure and review its foreground metadata. Keep the crop identical across all assets. Run source and browser checks before packaging.
 

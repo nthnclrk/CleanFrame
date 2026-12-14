@@ -2,7 +2,7 @@
 
 A quieter home screen for Samsung The Frame. Your apps, a photograph and the time, with an interface made for the TV remote.
 
-![CleanFrame browser preview using the bundled Manrope font](docs/images/cleanframe-dock.jpg)
+![Horizon with Allo Sharp, a slim inset and Hokusai’s Red Fuji](docs/images/cleanframe-horizon.jpg)
 
 I built CleanFrame for one TV: my own Samsung The Frame, running Tizen. I'm sharing the code and setup notes as a starting point for other people to build on.
 
@@ -25,17 +25,21 @@ pnpm dev:public
 
 Open [localhost:4795/home/](http://localhost:4795/home/). Use the arrow keys, Enter and Escape, or click the controls. App launches and Samsung screens require a TV; the preview reports that limitation when you select them.
 
-The public preview uses the included Manrope, Geist and Newsreader fonts.
+The public preview includes Manrope, Allo, Geist and Newsreader. Allo comes in Sharp and Friendly styles.
 
 ## What you can change
 
-- Choose a List or Dock layout, with icons, names or both.
+- Choose List or Dock with icons, names or both. Horizon keeps up to nine favourites in a fixed row. The name follows the selected icon, either below it or above the line.
 - Use a photograph, light or dark background, with a simple 12-hour clock.
-- Adjust typography, focus and glass materials through the same Settings interface.
+- Settings keeps all 14 adjustments on screen beside a live preview. Up and Down skip greyed-out rows. Left and Right change and save a value. OK opens its options. Press Up from Layout to reach Apps on Home, Samsung and Back to Home.
 - Choose and reorder Home apps; discover installed apps on the TV.
-- Select from fifteen wallpapers and save your preferences locally.
-- Open Settings → Samsung → Inputs to switch inputs. Press Right on a port to give it a device name and icon.
+- Choose from 30 wallpapers, including 25 photographs and five artworks. Use Inset for an even border. On a Photo background, set Hide controls to 20 seconds, one minute or five minutes. Idle brightness previews the dimmed picture and frame. Press a direction or OK once to wake Home.
+- From a favourite, press Down in Dock or Horizon, or Left in List, to open Inputs. Press Right on a port to give it a device name and icon. Settings → Samsung → Inputs still works.
 - In Settings → Apps on Home, add a reported HDMI port alongside your apps. If all nine places are taken, remove an item first.
+
+![Settings with the live Home preview and Allo Sharp selected](docs/images/cleanframe-settings.jpg)
+
+[View the Dock layout](docs/images/cleanframe-dock.jpg) · [Wallpaper credits](docs/asset-sources.md)
 
 ### Customise your fork
 
@@ -70,7 +74,7 @@ Signing supports an ignored `.local/signing.json` based on `signing.example.json
 | Area | Evidence and limits |
 | --- | --- |
 | Reference hardware | Samsung QA55LS03DAWXXY / LS03D, firmware 2130.0, Tizen 9.0, 32-bit ARM |
-| App installation | Signed installation and launch commands succeeded through 0.6.1. Latest rendering and remote feel still need physical observation. |
+| App installation | The reference TV reported a successful 0.9.0 update and launch. On-screen confirmation of this build is pending. |
 | App launch and Home | Netflix/YouTube launch and physical Home from Netflix were confirmed on the reference setup. |
 | Still open | Normal power-on after streaming/Art Mode, corrected Smart Hub escape and native Art Mode destinations need definite physical checks. |
 | Other TVs | Web installation target: Tizen 5.0+. See the attributed [device reports](docs/compatibility.md) for tested flows and omissions. Android TV, Google TV, LG webOS and Roku need separate implementations. |

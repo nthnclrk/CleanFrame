@@ -1,7 +1,7 @@
 """Build the exact private-font overlay used by preview and local packaging.
 
 Pangram binaries remain in ignored .local/ storage. A public checkout ships
-Manrope, Geist and Newsreader. Complete local Pangram pairs are added directly
+Manrope, Allo, Geist and Newsreader. Complete local Pangram pairs are added directly
 to the widget ZIP; they are never copied into app/.
 """
 from pathlib import Path
@@ -12,7 +12,7 @@ from local_config import override_identity
 from private_files import check_widget, generated_path, private_path, secret_content
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC_FONT_IDS = ['geist', 'newsreader']
+PUBLIC_FONT_IDS = ['geist', 'newsreader', 'allo', 'allofriendly']
 PRIVATE_FONTS = [
     {
         'id': 'montreal', 'family': 'Study Montreal', 'folder': 'neue-montreal',

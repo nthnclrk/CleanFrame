@@ -113,6 +113,10 @@ try {
   await sample('Photo Dock navigation', ['right', 'right', 'right', 'left', 'left', 'left']);
   await call('nav', 'up');
   await sample('Dock utilities', ['right', 'right', 'left', 'left']);
+  await scene('home');
+  await look({ layout: 'horizon', frame: 'wide', focus: 'solid', font: 'allo' });
+  await sample('Framed Horizon navigation', ['right', 'right', 'right', 'left', 'left', 'left']);
+  await look({ layout: 'dock', frame: 'off', focus: 'glass', font: 'manrope' });
   await scene('settings');
   await sample('Settings navigation', ['down', 'down', 'up', 'up']);
   await scene('apps');
