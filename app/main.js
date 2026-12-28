@@ -13,6 +13,7 @@
   var KEYS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 27: 'back', 8: 'back', 10009: 'back', 461: 'back' };
   var FULL = 'Home holds nine apps. Remove one first.', LAST = 'Home needs one app';
 
+  /* Bundled marks and native IDs. DEFAULT_HOME picks the fresh-install lineup from these. */
   var PRIMARY_APPS = [
     { id: 'stremio', name: 'Stremio', mark: true, appId: 'IkWsFHtOY9.Stremio' },
     { id: 'netflix', name: 'Netflix', mark: true, appId: 'org.tizen.netflix-app' },
@@ -22,8 +23,13 @@
     { id: 'primevideo', name: 'Prime Video', mark: true, appId: 'org.tizen.primevideo' },
     { id: 'abciview', name: 'ABC iview', mark: true, appId: 'mWK87Xghap.ABCiview' },
     { id: 'sbs', name: 'SBS On Demand', mark: true, appId: 'OyE7OuxlUi.SBSOnDemand' },
-    { id: 'applemusic', name: 'Apple Music', mark: true, appId: 'org.tizen.apple.apple-music' }
+    { id: 'applemusic', name: 'Apple Music', mark: true, appId: 'org.tizen.apple.apple-music' },
+    { id: 'hulu', name: 'Hulu', mark: true, appId: 'LBUAQX1exg.Hulu' },
+    { id: 'hbomax', name: 'HBO Max', mark: true, appId: '5b8c3eb16b.BeamCTVDev' },
+    { id: 'peacock', name: 'Peacock', mark: true, appId: 'gzcc4LRFBF.Peacock' },
+    { id: 'spotify', name: 'Spotify', mark: true, appId: 'rJeHak5zRg.Spotify' }
   ];
+  var DEFAULT_HOME = ['netflix', 'youtube', 'primevideo', 'disneyplus', 'hulu', 'hbomax', 'appletv', 'peacock', 'spotify'];
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
   var WALLS = window.CleanFrameWallpapers || [{ id: 'misty', name: 'Misty coast', tone: 'light', ut: { tr: 'mist', br: 'mist' }, frostVeil: .20 }];
   var ADAPTIVE_INK = window.CleanFrameAdaptiveInk || {};
@@ -108,6 +114,11 @@
 
   /* ---------- Helpers ---------- */
   function app(id) { for (var i = 0; i < APPS.length; i++) if (APPS[i].id === id) return APPS[i]; return null; }
+  /* Bundled apps use a short ID. Older saves and the TV catalogue may name the same app by its native ID. */
+  function bundledId(id) {
+    for (var i = 0; i < PRIMARY_APPS.length; i++) if (PRIMARY_APPS[i].appId === id) return PRIMARY_APPS[i].id;
+    return id;
+  }
   /* HDMI inputs reported by the TV can be pinned like apps. Their IDs contain no dot, so they never fall back to a native app ID. */
   function inputId(id) { return typeof id === 'string' && /^hdmi-\d+$/.test(id); }
   function inputPort(n) { return typeof n === 'number' && isFinite(n) && n >= 0 && n <= 99 && Math.floor(n) === n; }
@@ -383,7 +394,8 @@
   }
   function clean(saved) {
     var s = saved && typeof saved === 'object' ? saved : {}, modern = s.look && typeof s.look === 'object' ? s.look : s;
-    var legacyList = s.theme === 'list', h = [], recent = [], records = Array.isArray(s.appRecords) ? s.appRecords : [];
+    // Only a fresh install starts in Dark Horizon; older saves keep their migrated look.
+    var fresh = !saved, legacyList = s.theme === 'list', h = [], recent = [], records = Array.isArray(s.appRecords) ? s.appRecords : [];
     DEVICES = cleanDevices(s.devices);
     APPS.forEach(function (a) { if (isInput(a)) labelInput(a); });
     records.slice(0, 256).forEach(function (a) {
@@ -392,25 +404,26 @@
         if (inputPort(a.input) && a.id === 'hdmi-' + a.input) inputApp(a.input);
         return;
       }
-      if (!a || !safeId(a.id) || !safeId(a.appId) || inputId(a.appId) || typeof a.name !== 'string' || !a.name.trim() || app(a.id)) return;
+      if (!a || !safeId(a.id) || !safeId(a.appId) || inputId(a.appId) || typeof a.name !== 'string' || !a.name.trim() || app(bundledId(a.id))) return;
       APPS.push({ id: a.id, appId: a.appId, name: a.name.slice(0, 160), brand: ['hbomax', 'spotify', 'tubi'].indexOf(a.brand) >= 0 ? a.brand : '', mark: ['hbomax', 'spotify', 'tubi'].indexOf(a.brand) >= 0, icon: safeIcon(a.icon) });
     });
     (Array.isArray(s.home) ? s.home : Array.isArray(s.dock) ? s.dock : []).forEach(function (id) {
+      id = bundledId(id);
       if (!safeId(id) || h.indexOf(id) >= 0 || h.length >= CAP) return;
       if (!app(id) && id.indexOf('.') > 0) APPS.push({ id: id, appId: id, name: id.split('.').pop(), mark: false });
       if (app(id)) h.push(id);
     });
-    if (!h.length) h = PRIMARY.slice();
-    (Array.isArray(s.recent) ? s.recent : []).forEach(function (id) { if (safeId(id) && app(id) && h.indexOf(id) < 0 && recent.indexOf(id) < 0 && recent.length < 5) recent.push(id); });
+    if (!h.length) h = DEFAULT_HOME.slice();
+    (Array.isArray(s.recent) ? s.recent : []).forEach(function (id) { id = bundledId(id); if (safeId(id) && app(id) && h.indexOf(id) < 0 && recent.indexOf(id) < 0 && recent.length < 5) recent.push(id); });
     return {
-      bg: pick(modern.bg, LOOK_VALUES.bg, legacyList ? 'dark' : 'photo'), layout: pick(modern.layout, LOOK_VALUES.layout, legacyList ? 'list' : 'dock'),
+      bg: pick(modern.bg, LOOK_VALUES.bg, fresh || legacyList ? 'dark' : 'photo'), layout: pick(modern.layout, LOOK_VALUES.layout, fresh ? 'horizon' : legacyList ? 'list' : 'dock'),
       frame: pick(modern.frame, LOOK_VALUES.frame, 'off'), border: pick(modern.border, LOOK_VALUES.border, 'paper'),
       title: pick(modern.title, LOOK_VALUES.title, modern.title === 'compact' ? 'above' : 'below'), idle: pick(modern.idle, LOOK_VALUES.idle, 'off'),
       brightness: pick(modern.brightness, LOOK_VALUES.brightness, '85'),
       apps: pick(modern.apps, LOOK_VALUES.apps, legacyList ? 'text' : 'both'), controls: pick(modern.controls, LOOK_VALUES.controls, 'both'),
       focus: pick(modern.focus, LOOK_VALUES.focus, legacyList ? 'type' : 'glass'), material: pick(modern.material, LOOK_VALUES.material, 'soft'),
       font: pick(modern.font, LOOK_VALUES.font, 'manrope'), wall: wall(modern.wall || s.wallpaper) ? modern.wall || s.wallpaper : WALLS[0].id,
-      home: h, recent: recent, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0], devices: DEVICES,
+      home: h, recent: recent, lastApp: h.indexOf(bundledId(s.lastApp)) >= 0 ? bundledId(s.lastApp) : h[0], devices: DEVICES,
       mode: pick(s.mode, MODES.map(function (m) { return m.id; }), 'fixed')
     };
   }
@@ -554,7 +567,7 @@
       oldFocus = top().id === 'apps' ? ALPHA[top().f.i] : null;
       ALPHA = [];
       entries.forEach(function (entry) {
-        var id = PRIMARY.indexOf(entry.brand) >= 0 ? entry.brand : entry.appId, a;
+        var id = bundledId(entry.appId), a;
         if (!safeId(id) || !safeId(entry.appId) || inputId(entry.appId) || ALPHA.indexOf(id) >= 0) return;
         a = app(id);
         if (!a) { a = { id: id }; APPS.push(a); }

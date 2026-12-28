@@ -229,6 +229,24 @@ async function noLiveFilters() {
 
 try {
   preview = await openPreview();
+  await run('Default install and bundled app aliases', async () => {
+    const home = ['netflix', 'youtube', 'primevideo', 'disneyplus', 'hulu', 'hbomax', 'appletv', 'peacock', 'spotify'];
+    const ids = ['org.tizen.netflix-app', '9Ur5IzDKqV.TizenYouTube', 'org.tizen.primevideo', 'MCmYXNxgcu.DisneyPlus', 'LBUAQX1exg.Hulu', '5b8c3eb16b.BeamCTVDev', 'com.samsung.tv.aria-video', 'gzcc4LRFBF.Peacock', SPOTIFY];
+    await page({ seed: undefined });
+    const first = await state();
+    check('A first launch opens Dark Horizon with the default lineup', first.look.bg === 'dark' && first.look.layout === 'horizon' && same(first.dock, home) && first.selected === 'netflix', first);
+    check('Every default app shows its bundled mark', await current.locator('.horizon-app .mark:not(.monogram):not(.is-bad)').count() === 9);
+    for (const [i, id] of ids.entries()) {
+      await act('home.app.' + home[i]); await current.waitForFunction(n => __tv.calls.length > n, i);
+      check('Default app launches ' + id, (await current.evaluate(() => __tv.calls.at(-1))).id === id);
+    }
+    await current.reload(); await ready();
+    check('Defaults survive reload', (await state()).look.layout === 'horizon' && same((await state()).dock, home));
+    await closePage();
+    await page({ seed: baseline({ dock: ['netflix', SPOTIFY], lastApp: SPOTIFY, appRecords: [{ id: SPOTIFY, appId: SPOTIFY, name: 'Spotify', brand: 'spotify' }] }) });
+    const old = await state();
+    check('An older native-ID save keeps its look and maps to one bundled app', old.look.layout === 'dock' && old.look.bg === 'photo' && same(old.dock, ['netflix', 'spotify']) && old.selected === 'spotify', old);
+  });
   await run('Legacy preference migration', async () => {
     for (const theme of ['list', 'shore', 'grid']) {
       await page({ seed: baseline({ theme, dock: ['youtube', 'netflix'], wallpaper: walls[1].id, lastApp: 'youtube', mode: '15' }) });
@@ -668,8 +686,8 @@ try {
     check('Consumer catalogue excludes services, self and duplicate YouTube', names.length === 12 && names.filter(n => n === 'YouTube').length === 1 && !names.includes('CleanFrame') && !names.includes('Background worker'), names);
     check('Installed names stay text, including HTML punctuation', names.includes(UNSAFE_NAME) && !(await current.evaluate(() => window.__catalogXss)));
     check('Exploration fixtures do not appear', !names.includes('Plex') && !names.includes('Jellyfin'));
-    await act('apps.open.' + SPOTIFY); await current.waitForFunction(() => __tv.calls.length > 0);
-    check('Extra-brand app launches native ID', (await current.evaluate(() => __tv.calls.at(-1))).id === SPOTIFY);
+    await act('apps.open.spotify'); await current.waitForFunction(() => __tv.calls.length > 0);
+    check('Bundled app launches native ID', (await current.evaluate(() => __tv.calls.at(-1))).id === SPOTIFY);
     await current.evaluate(() => window.dispatchEvent(new Event('focus')));
     await scene('home'); await act('home.app.netflix'); await current.waitForFunction(() => __tv.calls.length === 2);
     check('Primary app keeps verified target', (await current.evaluate(() => __tv.calls.at(-1))).id === IDS[1]);

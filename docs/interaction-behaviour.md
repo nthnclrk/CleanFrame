@@ -51,7 +51,7 @@ This effect runs inside CleanFrame. It leaves Samsung Art Mode, panel power and 
 
 ## Streaming apps
 
-The nine default apps keep their known native IDs. Other installed consumer apps can also be added to Home. Launching uses the public `tizen.application.launch` API with the app's native ID. Missing apps and denied launches produce a real error. No web player, placeholder success page or account credential is embedded.
+A first launch starts in Dark Horizon with Netflix, YouTube, Prime Video, Disney+, Hulu, HBO Max, Apple TV, Peacock and Spotify. Existing saves keep their own look and lineup. The bundled apps keep their known native IDs. Other installed consumer apps can also be added to Home. Launching uses the public `tizen.application.launch` API with the app's native ID. Missing apps and denied launches produce a real error. No web player, placeholder success page or account credential is embedded.
 
 ## All apps
 
