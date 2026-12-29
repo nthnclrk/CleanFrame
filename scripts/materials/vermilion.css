@@ -1,0 +1,57 @@
+body{background:#ecebe6}
+header h1{color:#f43c19}
+nav{background:#ecebe6}
+.tv{--red:#ff4923;--paper:#fff8e9;color:var(--paper)}
+.tv .veil{background:linear-gradient(0deg,#000a,transparent 24%),linear-gradient(90deg,#08070880,transparent 43%)}
+.tv .time{top:5%;left:3%;font:900 20cqw/.78 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.094em;color:var(--red);font-variant-numeric:tabular-nums}
+.time span{display:block}
+.tv .credit{bottom:5%;font-size:1.32cqw;line-height:1.25}
+.tv .credit strong{font-size:2.35cqw;margin:0 0 .2cqw}
+.tv .credit small,.micro,.code{font:600 1.03cqw/1.22 'SFMono-Regular',Menlo,monospace;letter-spacing:.055em;text-transform:uppercase}
+.tv .apps{bottom:6%;gap:1.9cqw}
+.tv .apps em:first-child:after{width:.66cqw;height:.66cqw;border-radius:100%;background:var(--red)}
+.micro{color:var(--red);top:6%;left:25%;display:flex;align-items:center;gap:1cqw}
+.micro svg{width:5.2cqw;height:5.2cqw;overflow:visible}
+.code{right:4%;top:6%;display:flex;gap:.7cqw;align-items:center;text-shadow:0 1px 4px #0006}
+.code b{font-size:1.65cqw;color:var(--red);line-height:1}
+.v1 .time{font-size:22cqw;top:4%;left:2.4%}
+.v1 .micro{left:26%;top:6%}
+.v1 .micro svg{width:4cqw;height:4cqw}
+.v2 .time{color:var(--paper);font-size:19cqw;left:4%;top:8%}
+.v2 .time span{color:var(--red)}
+.v2 .micro{left:25%;top:36%}
+.v2 .micro svg{width:8cqw;height:8cqw}
+.v2 .code{left:26%;right:auto;top:10%}
+.v3 .time{left:2%;top:4%;font-size:23cqw;line-height:.75;letter-spacing:-.095em}
+.v3 .time span{margin-left:11.35cqw}
+.v3 .micro{left:4%;top:46%;color:var(--paper);flex-direction:column;align-items:start}
+.v3 .micro svg{color:var(--red);width:6cqw;height:4cqw}
+.v3 .credit{left:41%;top:6%;bottom:auto}
+.v3 .veil{background:linear-gradient(150deg,#0008,transparent 65%),linear-gradient(0deg,#0008,transparent 23%)}
+.v4 .time{left:auto;right:5%;top:6%;font-size:21cqw}
+.v4 .micro{left:auto;right:28%;top:7%;color:var(--paper)}
+.v4 .code{right:auto;left:4%}
+.v4 .veil{background:linear-gradient(0deg,#000a,transparent 27%),linear-gradient(270deg,#0008,transparent 43%)}
+.v5 .time{font-size:22cqw;top:4%;left:2%;letter-spacing:-.1em}
+.v5 .time span{color:transparent;-webkit-text-stroke:.46cqw var(--red)}
+.v5 .micro{left:27%;top:41%;color:var(--paper)}
+.v5 .micro svg{color:var(--red)}
+.v6 .time{font-size:16cqw;left:5%;top:15%;line-height:.83}
+.v6 .micro{left:5%;top:5%;color:var(--paper)}
+.v6 .micro svg{width:3cqw;height:3cqw;color:var(--red)}
+.v6 .code{writing-mode:vertical-rl;left:23%;right:auto;top:17%}
+.v6 .credit{left:5%}
+.v7 .time{font-size:20cqw;top:12%;left:41%;text-align:center;letter-spacing:-.09em}
+.v7 .veil{background:linear-gradient(0deg,#0009,transparent 30%),radial-gradient(ellipse 30% 65% at center,#0008,transparent)}
+.v7 .micro{top:47%;left:32%;color:var(--paper)}
+.v7 .credit small{display:none}
+.v8 .time{font-size:24cqw;left:2%;top:4%;line-height:.77;transform:scaleX(.73);transform-origin:left top}
+.v8 .micro{left:22%;top:5%;display:block;color:var(--paper)}
+.v8 .micro svg{display:block;margin-bottom:1cqw;color:var(--red)}
+.v8 .credit,.v8 .apps{display:none}
+.tv .time{letter-spacing:-.055em}
+.tv .micro,.tv .code{text-shadow:0 1px 5px #0009;font-size:1.25cqw}
+.v1 .micro{left:28%}
+.v2 .micro{left:27%}
+.v4 .micro{right:29%}
+.v8 .micro{left:23%}

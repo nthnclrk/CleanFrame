@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CleanFrame — 16 directions</title>
+<link rel="stylesheet" href="/home/assets/fonts.css">
+<link rel="stylesheet" href="/home/assets/typefaces.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f2ee;color:#141414;font:15px Arial,sans-serif}
+header,main,nav{padding:0 3.2vw}header{display:flex;align-items:end;justify-content:space-between;padding-top:30px;padding-bottom:24px}
+h1{font-size:clamp(34px,4.4vw,82px);letter-spacing:-.075em;line-height:.96;margin:0}p{margin:8px 0 0;font:14px/1.4 Manrope,sans-serif}
+nav{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:8px;background:#f3f2ee;border-block:1px solid #ccc;padding-block:11px;flex-wrap:wrap}
+button,select{font:inherit;cursor:pointer;color:inherit;background:transparent;padding:8px 14px;border:1px solid #bbb;border-radius:24px}
+button:hover,button[aria-pressed=true]{background:#151515;color:white;border-color:#151515}button:focus-visible,select:focus-visible{outline:3px solid #4381ff}
+select{max-width:46vw}nav #filter{margin-left:auto}main{padding-bottom:60px}
+h2{margin:34px 0 14px;font:700 25px Arial;letter-spacing:-1px}h2 small{font-size:14px;vertical-align:middle;margin-right:14px;color:#646464;letter-spacing:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 1.5vw}
+figure{margin:0}figcaption{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:18px;letter-spacing:-.5px;font-weight:bold}
+figcaption b{font:600 14px Manrope}figcaption button{margin-left:auto;font:14px Arial;padding:6px 12px}
+.tv{display:block;width:100%;position:relative;container-type:inline-size;aspect-ratio:16/9;overflow:hidden;background:#171717;color:white;isolation:isolate;border:0;border-radius:0;text-align:left;padding:0;cursor:zoom-in}
+.tv>*{position:absolute}.art{inset:0;background:var(--image) center/cover no-repeat;z-index:-3}
+.veil{inset:0;background:linear-gradient(0deg,#000a,transparent 30%),radial-gradient(ellipse 55% 55% at top left,#0007,transparent);z-index:-2}
+.time{font:bold 16cqw/.83 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.055em;left:3.1%;top:6%;white-space:nowrap}
+.time i{font:inherit;font-style:normal}.credit{left:4%;bottom:6%;font:500 1.55cqw/1.25 Manrope,sans-serif;letter-spacing:-.04em}
+.credit strong{display:block;font:700 2.6cqw/1.1 Arial;letter-spacing:-.055em;margin-bottom:.27cqw}
+.credit small{display:block;font:700 .96cqw/1.3 Arial;text-transform:uppercase;letter-spacing:.105em;margin-bottom:.55cqw}
+.apps{bottom:6%;right:4%;display:flex;align-items:center;gap:2.4cqw}
+.apps em{display:grid;place-items:center;width:3.5cqw;height:3.5cqw;position:relative}
+.apps em:before{content:"";background:currentColor;mask:var(--logo) center/contain no-repeat;width:3.25cqw;height:3cqw}
+.apps em:nth-child(2):before{width:2.15cqw}.apps em:first-child:after{content:"";position:absolute;top:110%;height:.32cqw;width:100%;background:currentColor}
+.x2 .time{font-size:25cqw;left:1.4%;top:3%}.x2 .apps em:first-child:after{background:#ff502c}
+.x3 .time{left:50%;top:47%;transform:translate(-52%,-50%);font-size:20cqw;letter-spacing:-.05em}
+.x3 .veil{background:#0003}.x3 .credit small,.x4 .credit small{display:none}
+.x4 .time{top:6%;left:auto;right:5%;font-size:14cqw;font-family:'Study Geist';font-weight:300;letter-spacing:-.05em}
+.x4 .veil{background:linear-gradient(0deg,#0009,transparent 33%),linear-gradient(#0006,transparent 45%)}
+.x4 .credit strong{font-weight:400}.x4 .apps{gap:1.6cqw}
+.x5 .veil,.x6 .veil,.x7 .veil,.x8 .veil,.x10 .veil,.x12 .veil,.x15 .veil{display:none}
+.x5 .time{top:0;left:0;padding:2.4cqw 3.4cqw 2.8cqw 2.4cqw;color:#111;background:#faff38;font-size:14cqw}
+.x5 .credit{background:#faff38;color:#111;left:0;bottom:0;padding:1.6cqw 3cqw}.x5 .credit small{display:none}
+.x5 .apps,.x8 .apps{background:#101010;padding:1cqw 2cqw;right:0;bottom:0}
+.x6 .art{left:28%}.x6 .veil{display:block;right:72%;background:#fc542e}
+.x6 .time,.x6 .credit{color:#111;left:2.4%}.x6 .time{font-size:10.6cqw;top:5%}.x6 .credit{width:24%;bottom:24%;font-size:1.35cqw}
+.x6 .credit strong{font-size:3.8cqw;line-height:.95;margin-bottom:.8cqw}.x6 .credit small{font-size:.87cqw}
+.x6 .apps{left:2.4%;right:auto;gap:1.23cqw;color:#101010}.x6 .apps em{width:2.7cqw}.x6 .apps em:before{width:2.6cqw}
+.x7 .art{bottom:21%}.x7 .veil{display:block;background:#f7f5ec;top:79%}
+.x7 .time,.x7 .credit,.x7 .apps{color:#111;bottom:5%;top:auto}
+.x7 .time{font-size:8.4cqw;left:2%}.x7 .credit{left:24%;bottom:5.5%}.x7 .credit small{display:none}.x7 .apps{bottom:7%}
+.x8 .veil{display:block;right:93%;background:#1648f7}.x8 .credit{transform-origin:0 0;transform:rotate(-90deg);left:1.2%;top:95%;bottom:auto;white-space:nowrap}
+.x8 .credit small{display:none}.x8 .credit strong{font-size:2.3cqw}
+.x8 .time{left:7%;top:0;font-size:12cqw;background:#1648f7;padding:1.6cqw 3cqw 2.4cqw 1cqw}
+.x9 .time{font-size:17cqw;top:4%;line-height:.84}.x9 .time i{display:none}.x9 .time span{display:block}
+.x9 .credit{bottom:5%}.x9 .veil{background:linear-gradient(90deg,#0008,transparent 43%),linear-gradient(0deg,#0006,transparent 20%)}
+.x10 .time{font-size:18cqw;top:3%;left:2%;color:white;mix-blend-mode:difference}
+.x10 .credit,.x10 .apps{color:white;mix-blend-mode:difference}.x10 .credit strong{font-size:3.1cqw}
+.x11 .time{font-family:'Study Newsreader',Georgia,serif;font-size:18cqw;letter-spacing:-.05em;font-weight:400;top:10%;color:#fff6de}
+.x11 .credit strong{font:400 3.25cqw/1 'Study Newsreader',Georgia,serif}.x11 .apps{gap:1.7cqw}
+.x12 .art{top:17%;bottom:0}.x12 .veil{display:block;background:#111;bottom:83%}
+.x12 .time{font-size:7.6cqw;left:2.3%;top:2.6%}.x12 .credit{left:22%;top:4%;bottom:auto;font-size:1.3cqw}.x12 .credit strong{font-size:2.3cqw}.x12 .credit small{display:none}
+.x12 .apps{top:5%;bottom:auto;right:2.5%}
+.x13 .time{font:400 10cqw/.85 'Study Geist',sans-serif;letter-spacing:-.04em;top:8%}.x13 .credit strong{font-size:2cqw}.x13 .credit{font-size:1.25cqw}.x13 .credit small{font-size:.75cqw}
+.x13 .apps{gap:1cqw}.x13 .apps em:before{height:2.35cqw}
+.x14 .time{font-size:13cqw;top:auto;bottom:5%;left:2.7%}.x14 .credit{top:7%;bottom:auto}
+.x14 .veil{background:linear-gradient(0deg,#000a,transparent 40%),linear-gradient(#0005,transparent 25%)}.x14 .apps{bottom:9%}
+.x15 .art{inset:2.2cqw 2.2cqw 9.5cqw}.x15 .veil{display:block;background:#ece8db;z-index:-4}
+.x15 .credit,.x15 .time,.x15 .apps{color:#111;top:auto;bottom:5%}.x15 .time{font-size:6cqw;left:2.2%}
+.x15 .credit{left:18%;font-size:1.25cqw}.x15 .credit strong{font-size:2cqw}.x15 .credit small{display:none}.x15 .apps{right:2%;gap:1.5cqw}
+.x16 .time{left:50%;top:50%;transform:translate(-52%,-50%);font:300 11cqw/1 'Study Geist',sans-serif;letter-spacing:-.04em;text-shadow:0 1px 20px #0005}
+.x16 .credit,.x16 .apps{display:none}.x16 .veil{background:#0001}
+dialog{background:#171717;color:#fff;border:0;padding:0;width:min(96vw,151vh);max-height:98vh;max-width:none;margin:auto}
+dialog::backdrop{background:#000e}dialog .tv{cursor:default}footer{display:flex;align-items:center;gap:8px;padding:12px 16px}footer strong{margin-right:auto}
+footer button:hover,footer button[aria-pressed=true]{color:#111;background:white}
+#empty{margin:40px 0}a{color:inherit}body>footer{padding:0 3.2vw 30px;color:#666}
+@media(max-width:760px){.grid{grid-template-columns:1fr}header{display:block}nav{font-size:13px}nav #filter{margin:0}footer{flex-wrap:wrap;font-size:13px}button,select{padding:7px 10px}}
+</style>
+<header><h1>CleanFrame / Studies</h1><p>Open a design to enlarge it. Use ← → to browse.<br>Save favourites to compare them side by side.</p></header>
+<nav><select id="art" aria-label="Artwork"></select><button id="shuffle">Vary artwork</button><button id="filter">Saved (0)</button><button id="copy">Copy picks</button></nav>
+<main></main><footer>Concept previews · Fixed time and YouTube focus · <a href="/home/?preview=serif">Return to the live launcher</a></footer>
+<dialog><div id="large"></div><footer><strong></strong><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button><button id="save">Save</button><button id="close">Close</button></footer></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const works=[
+['/museum/cma-156570.jpg','Otto Freundlich','Composition','1924','Cleveland Museum of Art'],
+['popova','Liubov Popova','Geometric Pattern','1923–24','The Met'],
+['benn','Ben Benn','Still Life','1941','The Met'],
+['boccioni','Umberto Boccioni','The Street Pavers','1914','The Met'],
+['presser','Josef Presser','The Harbor','c. 1943','The Met'],
+['composition','Wassily Kandinsky','Composition VIII','1923','Wikimedia Commons']];
+const red=location.search==='?series=red';
+if(red){
+ const link=document.createElement('link');link.rel='stylesheet';link.href='vermilion.css';document.head.append(link);
+ document.title='CleanFrame — Vermilion';
+ $('h1').textContent='Vermilion / 02';
+}
+const groups=red?['Stacked type','Micrographics & rhythm']:['Full bleed','Colour & grid','Typographic experiments','Quiet gallery'];
+const names=red?['Solid ink','Split minute','Staircase','Right register','Outline','Printer’s marks','Centre dial','Idle study']:['Exhibition','Oversized','Centre stage','Light touch','Acid yellow','Vermilion column','White plinth','Cobalt spine','Stacked hours','Inverted ink','Editorial serif','Black masthead','Small details','Low horizon','Paper mat','Clock only'];
+const icons=['youtube','netflix','disneyplus','primevideo','spotify','appletv'];
+const key=red?'cleanframe.vermilion.picks':'cleanframe.studies.picks',dialog=$('dialog');
+let saved=new Set(JSON.parse(localStorage.getItem(key)||'[]')),filtered=false,current=0,mixed=false;
+function number(i){return red?'ABCDEFGH'[i]:String(i+1).padStart(2,'0')}
+function choices(){return names.map((_,i)=>i).filter(i=>!filtered||saved.has(i))}
+function details(i){
+ const draw=(n,fn)=>Array.from({length:n},(_,j)=>fn(j)).join('');
+ const dial=draw(60,j=>'<path transform="rotate('+j*6+' 50 50)" d="M50 2 V'+(j%5?9:18)+'" stroke="currentColor" stroke-width="'+(j%5?1.6:3)+'" opacity="'+(j<=28?1:.4)+'"/>')+'<circle cx="50" cy="50" r="5"/><path d="M50 50L58 87 M50 50L28 29" stroke="currentColor" stroke-width="4"/>';
+ const star=draw(12,j=>'<rect x="45" y="1" width="10" height="51" transform="rotate('+j*30+' 50 50)"/>');
+ const dots=draw(60,j=>'<circle cx="'+(5+j%10*10)+'" cy="'+(25+Math.floor(j/10)*10)+'" r="3.6" opacity="'+(j<28?1:.3)+'"/>');
+ const cross='<g fill="none" stroke="currentColor" stroke-width="4"><circle cx="50" cy="50" r="33"/><path d="M0 50H100M50 0V100"/></g><circle cx="50" cy="50" r="9"/>';
+ const marks=[star,dial,dots,cross,star,cross,dial,dots];
+ const labels=['','28 / 60','MIN','', 'AM','LOCAL TIME','','28 / 60'];
+ return '<div class="micro"><svg viewBox="0 0 100 100" fill="currentColor">'+marks[i]+'</svg>'+labels[i]+'</div><div class="code"><b>'+['✳','●','↗','+','●','+','✳','●'][i]+'</b> '+['AM','AM','AM','AM','AM','AM','AM','AM'][i]+'</div>';
+}
+function tv(i){
+ const [file,artist,title,date,museum]=works[mixed?(red?i:Math.floor(i/4))%works.length:Number($('#art').value)];
+ const src=file.startsWith('/')?file:'/home/assets/wallpapers/'+file+'.jpg';
+ return '<div class="tv '+(red?'v':'x')+(i+1)+'" style="--image:url('+src+')"><div class="art"></div><div class="veil"></div><div class="time">10'+(red?'':'<i>:</i>')+'<span>28</span></div>'+(red?details(i):'')+'<div class="credit"><small>'+museum+'</small><strong>'+artist+'</strong><div>'+title+' · '+date+'</div></div><div class="apps">'+icons.map(icon=>'<em style="--logo:url(/home/assets/icons/'+icon+'.svg)"></em>').join('')+'</div></div>';
+}
+function show(i){
+ current=i;$('#large').innerHTML=tv(i);$('dialog strong').textContent=number(i)+' / '+names[i];
+ $('#save').textContent=saved.has(i)?'Saved ✓':'Save';$('#save').setAttribute('aria-pressed',saved.has(i));
+ if(!dialog.open)dialog.showModal()
+}
+function toggle(i){
+ if(saved.has(i))saved.delete(i);else saved.add(i);
+ localStorage.setItem(key,JSON.stringify([...saved]));render();
+ if(dialog.open){if(filtered&&!saved.size)dialog.close();else show(filtered&&!saved.has(i)?choices()[0]:i)}
+}
+function render(){
+ $('#filter').textContent=filtered?'Show all':'Saved ('+saved.size+')';$('#filter').setAttribute('aria-pressed',filtered);
+ $('#shuffle').setAttribute('aria-pressed',mixed);$('#copy').disabled=!saved.size;
+ $('main').innerHTML='';
+ (filtered?['Your shortlist']:groups).forEach((name,g)=>{
+ const indices=choices().filter(i=>filtered||Math.floor(i/4)===g);
+ if(!indices.length){$('main').innerHTML='<p id="empty">Save a design to start your shortlist.</p>';return}
+ const group=document.createElement('section');group.innerHTML='<h2><small>'+number(indices[0])+' – '+number(indices.at(-1))+'</small>'+name+'</h2><div class="grid"></div>';
+ indices.forEach(i=>{
+ const figure=document.createElement('figure');figure.innerHTML=tv(i)+'<figcaption><b>'+number(i)+'</b>'+names[i]+'<button aria-pressed="'+saved.has(i)+'">'+(saved.has(i)?'Saved ✓':'Save')+'</button></figcaption>';
+ const screen=figure.firstChild;screen.tabIndex=0;screen.role='button';screen.ariaLabel='Enlarge '+number(i)+' '+names[i];screen.onclick=()=>show(i);
+ screen.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(i)}};
+ figure.querySelector('button').onclick=()=>toggle(i);group.lastChild.append(figure)
+ });$('main').append(group)
+ })
+}
+function step(d){const list=choices();show(list[(list.indexOf(current)+d+list.length)%list.length])}
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);$('#close').onclick=()=>dialog.close();$('#save').onclick=()=>toggle(current);
+dialog.onkeydown=e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)};
+$('#filter').onclick=()=>{filtered=!filtered;render()};
+$('#shuffle').onclick=()=>{mixed=!mixed;render()};$('#art').onchange=()=>{mixed=false;render()};
+$('#copy').onclick=async()=>{const text=[...saved].map(i=>number(i)+' '+names[i]).join(', ');try{await navigator.clipboard.writeText(text);$('#copy').textContent='Copied';setTimeout(()=>$('#copy').textContent='Copy picks',1400)}catch{prompt('Your picks',text)}};
+function init(){ $('#art').innerHTML=works.map((w,i)=>'<option value="'+i+'">'+w[1]+'</option>').join('');render() }
+const first=new Image();first.onload=init;first.onerror=()=>{works.shift();init()};first.src=works[0][0];
+</script></html>

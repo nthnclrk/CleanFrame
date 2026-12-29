@@ -1,6 +1,9 @@
 """Serve the actual TV UI and the retained design gallery on this Mac."""
 import argparse
 import io
+import json
+import re
+import museum
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -43,7 +46,32 @@ class Preview(SimpleHTTPRequestHandler):
         self.directory = str(ROOT / 'app')
         return super().translate_path(route)
 
+    def do_POST(self):
+        match = re.fullmatch(r'/museum/next/([a-z]{1,20})', self.path)
+        if not match or not self.server.online or self.headers.get('X-CleanFrame') != 'preview':
+            self.send_error(404)
+            return
+        data = json.dumps(museum.card(match[1])).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self):
+        match = re.fullmatch(r'/museum/((?:cma|met|aic)-[0-9]+[.]jpg)', self.path)
+        if match and self.server.online:
+            try:
+                data = (museum.CACHE / match[1]).read_bytes()
+            except FileNotFoundError:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', 'image/jpeg')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if urlsplit(self.path).path == '/':
             self.send_response(302)
             self.send_header('Location', '/home/')
@@ -61,6 +89,7 @@ if __name__ == '__main__':
     parser.add_argument('--public-fonts', action='store_true', help='Use only the fonts distributed with the source')
     args = parser.parse_args()
     server = PreviewServer(('127.0.0.1', args.port), Preview)
+    server.online = args.public_fonts and args.port != 0
     server.include_private_fonts = not args.public_fonts
     print('CleanFrame preview: http://127.0.0.1:' + str(server.server_port) + '/home/', flush=True)
     server.serve_forever()

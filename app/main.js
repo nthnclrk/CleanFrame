@@ -33,7 +33,17 @@
     { id: '5', name: 'Every 5 minutes', min: 5 }, { id: '15', name: 'Every 15 minutes', min: 15 },
     { id: '60', name: 'Every hour', min: 60 }
   ];
-  var KEY = 'cleanframe.home.v1', storageOk = true, catalog = { loading: false, loaded: false, error: null, request: 0, revision: 0 };
+  var onlinePreview = window.location.protocol === 'http:' && window.location.search === '?preview=serif';
+  var serifPreview = onlinePreview || (window.location.protocol === 'file:' && !!window.tizen);
+  var metWorks = WALLS.filter(function (w) { return w.met; });
+  if (serifPreview) MODES = [
+    { id: 'fixed', name: 'Fixed', min: 0 }, { id: 'open', name: 'Each time Home opens', min: 0 },
+    { id: 'met1', name: 'Every minute', min: 1 }, { id: 'met2', name: 'Every 2 minutes', min: 2 },
+    { id: 'met3', name: 'Every 3 minutes', min: 3 }, { id: 'met5', name: 'Every 5 minutes', min: 5 },
+    { id: 'met', name: 'Every 15 minutes', min: 15 }
+  ];
+  if (serifPreview) WALLS = WALLS.filter(function (item) { return !!item.met; });
+  var KEY = serifPreview ? 'cleanframe.preview.serif.v1' : 'cleanframe.home.v1', storageOk = true, catalog = { loading: false, loaded: false, error: null, request: 0, revision: 0 };
   var INPUTS = [], inputScan = { loading: false, request: 0 };
   var QA = window.ShoreQA = { minuteMs: window.ShoreQA && window.ShoreQA.minuteMs || 60000 };
   var FONTS = {
@@ -51,20 +61,23 @@
     bg: ['dark', 'light', 'photo'], layout: ['list', 'dock', 'horizon'], apps: ['icons', 'both', 'text'], controls: ['icons', 'both', 'text'],
     focus: ['type', 'glass', 'solid'], material: ['soft', 'frost', 'tint'], title: ['below', 'above'],
     frame: ['off', 'slim', 'wide'], border: ['paper', 'sand', 'charcoal'], idle: ['off', '20', '60', '300'],
-    brightness: ['55', '70', '85', '100']
+    brightness: ['55', '70', '85', '100'], light: ['off', 'soft', 'gallery', 'dramatic'], warmth: ['neutral', 'warm', 'cool']
   };
+  if (serifPreview) LOOK_VALUES.brightness = ['5', '10', '20', '25', '30', '35', '55', '70', '85', '100'];
+  if (serifPreview) LOOK_VALUES.border.push('auto', 'vermillion');
   fontChoices();
-  var LOOK_NAMES = { bg: 'Background', layout: 'Layout', apps: 'App display', font: 'Typography', controls: 'Home controls', focus: 'Focus', material: 'Material', frame: 'Inset', border: 'Frame colour', idle: 'Hide controls', brightness: 'Idle brightness', title: 'App name', wall: 'Wallpaper', mode: 'Rotation' };
+  var LOOK_NAMES = { bg: 'Background', layout: 'Layout', apps: 'App display', font: 'Typography', controls: 'Home controls', focus: 'Focus', material: 'Material', frame: 'Inset', border: 'Frame colour', idle: 'Hide controls', brightness: 'Idle brightness', title: 'App name', wall: 'Wallpaper', mode: 'Rotation', light: 'Lighting', warmth: 'Light tone' };
   var VALUE_NAMES = {
     dark: 'Dark', light: 'Light', photo: 'Photo', list: 'List', dock: 'Dock', horizon: 'Horizon', type: 'Type', glass: 'Glass', solid: 'Solid',
     soft: 'Soft', frost: 'Frost', tint: 'Clear tint', icons: 'Icons', both: 'Icons and text', text: 'Text', below: 'Below', above: 'Above',
-    off: 'Off', slim: 'Slim', wide: 'Wide', paper: 'Paper', sand: 'Sand', charcoal: 'Charcoal', '20': '20 s', '60': '1 min', '300': '5 min'
+    off: 'Off', slim: 'Slim', wide: 'Wide', paper: 'Paper', sand: 'Sand', charcoal: 'Charcoal', auto: 'Match type', vermillion: 'Vermilion', gallery: 'Gallery', dramatic: 'Dramatic', neutral: 'Neutral', warm: 'Warm', cool: 'Cool', '20': '20 s', '60': '1 min', '300': '5 min'
   };
-  var UTIL = { art: ['Art Mode', 'art'], apps: ['All apps', 'apps'], inputs: ['Inputs', 'inputs'], settings: ['Settings', 'settings'] };
+  var UTIL = { advance: ['Next artwork', 'advance'], art: ['Art Mode', 'art'], apps: ['All apps', 'apps'], inputs: ['Inputs', 'inputs'], settings: ['Settings', 'settings'] };
   var MSG = {
     leave: { title: 'Leave Home?', line: 'Open Samsung Home?', note: '', actions: [['stay', 'Stay'], ['samsung', 'Samsung Home']] }
   };
   var SVG = {
+    advance: '<path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/>',
     inputs: '<path d="M3 8h18v5l-3 4H6l-3-4Z"/><path d="M8 11.5h8"/>',
     art: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="9.8" r="1.5"/><path d="m4.5 17.5 4.5-4.5 3 3 2.5-2.5 5 5"/>',
     apps: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
@@ -186,6 +199,10 @@
       + (maskSupport ? '<span class="mk" style="' + st + ';-webkit-mask-image:url(' + ICONS + id + '.svg);mask-image:url(' + ICONS + id + '.svg)"></span>' : '<img alt="" src="' + ICONS + id + '.svg" style="' + st + '">') + '</span>';
   }
   function appMark(a, w, h, size) {
+    if (serifPreview && (a.id === 'primevideo' || a.name === 'Plex')) {
+      return '<span class="service-type" style="font-size:' + px(w * .37) + '">' +
+        (a.id === 'primevideo' ? 'prime<br>video' : 'PLEX') + '</span>';
+    }
     if (a.mark && (maskSupport || S.c.bg !== 'light')) return markHtml(a.brand || a.id, w, h, size);
     var words = a.name.split(/\s+/), letters = words[0].charAt(0) + (words.length > 1 ? words[1].charAt(0) : '');
     return '<span class="mark monogram' + (a.icon ? ' native-icon' : '') + '" style="width:' + w + 'px;height:' + h + 'px;font-size:' + Math.round(size * .65) + 'px"><span>' + esc(letters.toUpperCase()) + '</span>'
@@ -370,7 +387,7 @@
   function safeId(id) { return typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,160}$/.test(id) && ['constructor', 'prototype', '__proto__'].indexOf(id) < 0; }
   function safeIcon(path) { return typeof path === 'string' && path.length < 2048 && /^(?:\/[^\/]|file:\/\/\/|wgt-package:\/\/\/)/.test(path) ? path : ''; }
   function load() {
-    var keys = [KEY, 'cleanframe.shore.v1'], raw, saved, i;
+    var keys = serifPreview ? [KEY] : [KEY, 'cleanframe.shore.v1'], raw, saved, i;
     for (i = 0; i < keys.length; i++) {
       try {
         raw = localStorage.getItem(keys[i]);
@@ -406,7 +423,7 @@
       bg: pick(modern.bg, LOOK_VALUES.bg, legacyList ? 'dark' : 'photo'), layout: pick(modern.layout, LOOK_VALUES.layout, legacyList ? 'list' : 'dock'),
       frame: pick(modern.frame, LOOK_VALUES.frame, 'off'), border: pick(modern.border, LOOK_VALUES.border, 'paper'),
       title: pick(modern.title, LOOK_VALUES.title, modern.title === 'compact' ? 'above' : 'below'), idle: pick(modern.idle, LOOK_VALUES.idle, 'off'),
-      brightness: pick(modern.brightness, LOOK_VALUES.brightness, '85'),
+      brightness: pick(modern.brightness, LOOK_VALUES.brightness, '85'), light: pick(modern.light, LOOK_VALUES.light, 'gallery'), warmth: pick(modern.warmth, LOOK_VALUES.warmth, 'neutral'),
       apps: pick(modern.apps, LOOK_VALUES.apps, legacyList ? 'text' : 'both'), controls: pick(modern.controls, LOOK_VALUES.controls, 'both'),
       focus: pick(modern.focus, LOOK_VALUES.focus, legacyList ? 'type' : 'glass'), material: pick(modern.material, LOOK_VALUES.material, 'soft'),
       font: pick(modern.font, LOOK_VALUES.font, 'manrope'), wall: wall(modern.wall || s.wallpaper) ? modern.wall || s.wallpaper : WALLS[0].id,
@@ -417,6 +434,12 @@
   function serialise(c) {
     var out = {};
     Object.keys(c).forEach(function (key) { out[key] = c[key]; });
+    if (serifPreview) {
+      out.serifArt = 2;
+      out.serifShortcuts = 2;
+      out.serifFullBleed = true;
+      out.gallerySync = 1;
+    }
     out.version = 2; out.look = lookOf(c); out.dock = c.home.slice(); out.wallpaper = c.wall;
     out.theme = c.layout === 'list' ? 'list' : 'shore';
     out.appRecords = [];
@@ -428,7 +451,44 @@
     return out;
   }
   function initialise() {
-    var saved = load(), initial; S.c = clean(saved); initial = next(S.c.home.slice(), S.c.recent.slice());
+    var saved = load(), initial;
+    if (serifPreview && metWorks.length && (!saved || saved.serifArt !== 2)) {
+      saved = saved || {};
+      saved.look = saved.look || {};
+      var look = saved.look;
+      look.layout = look.layout || 'horizon';
+      look.controls = look.controls || 'icons';
+      if (!look.font || look.font === 'newsreader') look.font = 'manrope';
+      if (!look.frame || look.frame === 'slim') look.frame = 'off';
+      if (!look.focus || look.focus === 'glass') look.focus = 'solid';
+      look.bg = 'photo';
+      look.wall = metWorks[0].id;
+      saved.mode = 'met';
+    }
+    if (serifPreview && saved && !saved.serifShortcuts) {
+      var spotify = 'rJeHak5zRg.Spotify';
+      saved.home = ['youtube', 'netflix', 'disneyplus', 'primevideo', spotify, 'appletv'];
+      saved.lastApp = 'youtube';
+      saved.appRecords = Array.isArray(saved.appRecords) ? saved.appRecords : [];
+      saved.appRecords.unshift({ id: spotify, appId: spotify, name: 'Spotify', brand: 'spotify' });
+    }
+    if (serifPreview && saved && saved.serifShortcuts !== 2) {
+      var plex = 'kIciSQlYEM.plex', prime = saved.home.indexOf('primevideo');
+      if (prime >= 0 && saved.home.length < CAP && saved.home.indexOf(plex) < 0) {
+        saved.home.splice(prime + 1, 0, plex);
+        saved.appRecords.push({ id: plex, appId: plex, name: 'Plex' });
+      }
+    }
+    if (serifPreview && saved && saved.look && !saved.serifFullBleed) {
+      saved.look.frame = 'off';
+    }
+    if (serifPreview && saved && saved.look && !saved.gallerySync) {
+      if (saved.mode === 'met') saved.mode = 'met5';
+      if (saved.look.brightness === '85' || !saved.look.brightness) saved.look.brightness = '20';
+    }
+    S.c = clean(saved);
+    if (serifPreview && !WALLS.some(function (item) { return item.id === S.c.wall; })) S.c.wall = metWorks[0].id;
+    initial = next(S.c.home.slice(), S.c.recent.slice());
     S.stack = [{ id: 'home', f: { zone: 'apps', u: 0 } }];
     S.sel = S.c.lastApp; S.selIdx = S.c.home.indexOf(S.sel);
     if (saved && initial.mode === 'open') initial.wall = WALLS[(wallIndex(initial.wall) + 1) % WALLS.length].id;
@@ -571,14 +631,19 @@
   }
 
   /* ---------- Navigation targets ---------- */
-  function utils() { return ['art', 'apps', 'settings', 'inputs']; }
+  function utils() {
+    var items = ['art', 'apps', 'settings', 'inputs'];
+    if (serifPreview && S.c.bg === 'photo' && (S.c.layout === 'horizon' || museumMode())) items.push('advance');
+    return items;
+  }
   /* prev/next run along the apps; out goes to the controls, inn comes back (or to a per-app action). */
   function axes() {
     var v = S.c.layout === 'list';
     return { prev: v ? 'up' : 'left', next: v ? 'down' : 'right', out: v ? 'right' : 'up', inn: v ? 'left' : 'down' };
   }
   function utilAction(u) {
-    if (u === 'art') perform('Art Mode', FrameDevice.art);
+    if (u === 'advance') advanceArtwork();
+    else if (u === 'art') perform('Art Mode', FrameDevice.art);
     else if (u === 'apps') openApps();
     else if (u === 'inputs') openInputs();
     else openSettings();
@@ -929,11 +994,16 @@
     { key: 'idle', axis: 'idle', group: 'frame' },
     { key: 'brightness', axis: 'brightness', group: 'frame' }
   ];
+  // Lighting and its tone are gallery (exhibition) treatments, so they only appear in the Serif build.
+  if (serifPreview) SETTINGS_ROWS.splice(settingsIndex(SETTINGS_ROWS, 'border') + 1, 0,
+    { key: 'light', axis: 'light', group: 'frame' }, { key: 'warmth', axis: 'warmth', group: 'frame' });
   function settingEnabled(axis) {
+    if (axis === 'light') return S.c.bg === 'photo';
+    if (axis === 'warmth') return S.c.bg === 'photo' && S.c.light !== 'off';
     if (axis === 'apps') return S.c.layout !== 'horizon';
     if (axis === 'title') return S.c.layout === 'horizon';
     if (axis === 'material') return materialApplies();
-    if (axis === 'border') return S.c.frame !== 'off';
+    if (axis === 'border') return serifPreview || S.c.frame !== 'off';
     if (axis === 'brightness') return S.c.bg === 'photo' && S.c.idle !== 'off';
     if (axis === 'wall' || axis === 'mode' || axis === 'idle') return S.c.bg === 'photo';
     return true;
@@ -953,8 +1023,10 @@
       if (S.c.bg !== 'photo') return 'Materials need a Photo background.';
       return S.c.layout === 'horizon' ? 'Materials are available in Dock and List.' : 'Choose Glass to use a material in List.';
     }
-    if (axis === 'frame' && S.c.frame === 'off') return 'Choose Slim or Wide to set the frame colour.';
+    if (!serifPreview && axis === 'frame' && S.c.frame === 'off') return 'Choose Slim or Wide to set the frame colour.';
     if (axis === 'idle' && S.c.idle === 'off') return 'Set a timer to adjust idle brightness.';
+    if (axis === 'light' && S.c.bg !== 'photo') return 'Choose Photo to light the artwork.';
+    if (axis === 'warmth' && !settingEnabled('warmth')) return S.c.bg !== 'photo' ? 'Choose Photo to light the artwork.' : 'Turn Lighting on to set its tone.';
     return '';
   }
   function adjustSetting(row, delta) {
@@ -1055,16 +1127,22 @@
     }) }];
     if (t.group === 'background') return [
       { id: 'bg', title: 'Background type', items: options('bg', ['photo', 'light', 'dark']) },
-      { id: 'wall', title: 'Wallpaper', items: [{ action: 'background.wallpaper', label: wall(S.c.wall).name, thumbnail: true, disabled: flat }] },
+      { id: 'wall', title: 'Wallpaper', items: [{ action: 'background.wallpaper', label: displayedName(S.c.wall), thumbnail: true, disabled: flat }] },
       { id: 'rotation', title: 'Rotation', items: [{ action: 'background.rotation', label: mode().name, disabled: flat }], reason: flat ? 'Choose Photo to use wallpaper and rotation.' : '' }
     ];
     if (t.group === 'frame') return [
       { id: 'frame', title: 'Inset', horizontal: true, items: options('frame', LOOK_VALUES.frame) },
-      { id: 'border', title: 'Frame colour', horizontal: true, items: options('border', LOOK_VALUES.border, !settingEnabled('border')) },
+      { id: 'border', title: 'Frame colour', horizontal: true, items: options('border', LOOK_VALUES.border, !settingEnabled('border')) }
+    ].concat(serifPreview ? [
+      { id: 'light', title: 'Lighting', horizontal: true, items: options('light', LOOK_VALUES.light, !settingEnabled('light')),
+        reason: settingEnabled('light') ? 'When the screen rests, a gallery spotlight and a 3D mount light the artwork. The clock view stays flat.' : 'Choose Photo to light the artwork.' },
+      { id: 'warmth', title: 'Light tone', horizontal: true, items: options('warmth', LOOK_VALUES.warmth, !settingEnabled('warmth')),
+        reason: settingEnabled('warmth') ? 'Neutral white, warm tungsten or cool daylight for the spotlight.' : S.c.bg !== 'photo' ? 'Choose Photo to light the artwork.' : 'Turn Lighting on to set its tone.' }
+    ] : []).concat([
       { id: 'idle', title: 'Hide controls after', horizontal: true, items: options('idle', LOOK_VALUES.idle, flat) },
       { id: 'brightness', title: 'Idle brightness', horizontal: true, items: options('brightness', LOOK_VALUES.brightness, !settingEnabled('brightness')),
         reason: flat ? 'Choose Photo to hide controls when idle.' : S.c.idle === 'off' ? 'Set a timer to dim the artwork.' : 'Only the artwork and frame dim. Press a direction or OK to wake Home.' }
-    ];
+    ]);
     if (t.group === 'layout') return [
       { id: 'layout', title: 'Layout', horizontal: true, items: options('layout', LOOK_VALUES.layout) },
       { id: 'apps', title: 'App display', horizontal: true, items: options('apps', ['text', 'icons', 'both'], !settingEnabled('apps')) },
@@ -1078,7 +1156,7 @@
         reason: inactive ? flat ? 'Materials are available with a Photo background.' : 'Materials apply to Dock or List with Glass focus.' : '' }
     ];
     if (t.group === 'rotation') return [{ id: 'mode', title: '', items: options('mode', MODES.map(function (m) { return m.id; }), flat),
-      reason: flat ? 'Choose Photo in Background to use rotation.' : 'Timed changes pause while Settings or another panel is open.' }];
+      reason: flat ? 'Choose Photo in Background to use rotation.' : 'Changes appear when you return to Home.' }];
     return [{ id: 'samsung', title: '', items: [
       { action: 'samsung.home', label: 'Samsung Home', description: 'Open Samsung’s Home screen' },
       { action: 'samsung.settings', label: 'TV settings', description: 'Picture, sound and network settings' },
@@ -1112,6 +1190,10 @@
     S.err = null; S.lookError = null;
     if (value === S.c.mode) return;
     c = next(S.c.home.slice(), S.c.recent.slice()); c.mode = value;
+    if ((/^met[1235]?$/.test(value)) && !wall(c.wall).met) {
+      setLook({ wall: metWorks[0].id }, { row: 'mode', rotation: value });
+      return;
+    }
     if (!write(c, 'Wallpaper rotation')) S.lookError = { type: 'save', patch: { mode: value }, row: 'mode', transient: false };
   }
   function loadInputs(t) {
@@ -1225,7 +1307,18 @@
     if (wakeHome()) return;
     norm();
     var t = top();
+    var oldZone = t.id === 'home' && t.f.zone;
     V[t.id].key(t, k);
+    // A direction within Horizon only moves focus. Leave the full-screen art,
+    // clock, sheets and rotation deadline untouched.
+    if (serifPreview && oldZone && top() === t && S.c.layout === 'horizon' &&
+        !S.err && !S.pending && !S.lookError && k !== 'ok' && k !== 'back') {
+      var hs = homeState(t);
+      if (oldZone === 'util' || hs.zone === 'util') renderUtils(hs);
+      if (oldZone !== 'util' || hs.zone !== 'util') renderHorizon(hs);
+      syncIdle();
+      return;
+    }
     norm();
     render();
     syncRotation();
@@ -1275,15 +1368,504 @@
     }).join('');
   }
   function idlePreview(t) {
-    if (S.c.bg !== 'photo' || S.c.idle === 'off') return false;
-    if (t.id === 'settings') return t.f.id === 'idle' || t.f.id === 'brightness';
-    return t.group === 'frame' && /^choice\.(idle|brightness)\./.test(t.f.action);
+    if (S.c.bg !== 'photo') return false;
+    var onLight, onIdle;
+    if (t.id === 'settings') { onLight = t.f.id === 'light' || t.f.id === 'warmth'; onIdle = t.f.id === 'idle' || t.f.id === 'brightness'; }
+    else if (t.group === 'frame') { onLight = /^choice\.(light|warmth)\./.test(t.f.action); onIdle = /^choice\.(idle|brightness)\./.test(t.f.action); }
+    // Lighting is an idle-only effect, so show the resting look while it is being
+    // set (even when the idle timer is off) so the change is visible in the preview.
+    if (onLight) return S.c.light !== 'off';
+    if (onIdle) return S.c.idle !== 'off';
+    return false;
   }
+  function museumMode() { return /^met[1235]?$/.test(S.c.mode); }
+  function displayedName(id) {
+    return liveArt && !liveArt.image.hidden && liveArt.slot === id ? liveArt.info.name : wall(id).name;
+  }
+  // The Mac preview proxies the museums and precomputes a palette; the packaged
+  // TV reads the same open-access APIs directly and keeps pixel analysis off the
+  // device by reusing the current met wallpaper's bundled clock palette.
+  var liveArt = null, museumRequest = null;
+  var tvLiveArt = serifPreview && !onlinePreview && !!window.tizen;
+  // Colourful, graphic, kid-friendly public-domain art across all eras:
+  // Japanese woodblock prints (ukiyo-e), botanical and nature plates, Art
+  // Nouveau, bold colour woodcuts/linocuts, and modern colour abstraction.
+  // (True 1960s Pop Art stays in copyright, so it is not in these collections.)
+  // The three museums already restrict results to public domain / CC0.
+  var MUSEUM_TERMS = {
+    cma: ['landscape', 'still life', 'portrait', 'botanical', 'flower', 'bird', 'butterfly', 'poster', 'textile', 'stained glass', 'color lithograph', 'color woodcut', 'abstract', 'composition', 'Art Nouveau'],
+    met: ['Hiroshige', 'Hokusai', 'ukiyo-e', 'Kuniyoshi', 'Kunisada', 'Utagawa', 'Japanese woodblock print', 'Japanese color woodcut', 'shin-hanga'],
+    aic: ['modern', 'abstract', 'cubism', 'Fauvism', 'orphism', 'Delaunay', 'Kandinsky', 'Klee', 'landscape', 'still life', 'portrait', 'poster', 'Art Nouveau', 'color lithograph', 'botanical'],
+    smk: ['landscape', 'flower', 'still life', 'bird', 'poster', 'abstract', 'garden', 'marine', 'fruit', 'tree'],
+    wel: ['botanical', 'flower', 'bird', 'butterfly', 'garden', 'landscape', 'fruit', 'tree', 'insect', 'plant', 'shell', 'fish'],
+    harv: ['flower', 'bird', 'landscape', 'garden', 'still life', 'fruit', 'butterfly', 'tree', 'animal', 'sea', 'mountain', 'portrait'],
+    smi: ['flower', 'bird', 'landscape', 'garden', 'still life', 'fruit', 'animal', 'butterfly', 'tree', 'pattern', 'design', 'color']
+  };
+  // API keys for keyed collections, injected at build from .local/ (empty in the public export).
+  var API_KEYS = window.CLEANFRAME_KEYS || {};
+  // Wellcome is a medical library: keep clinical and anatomical material out.
+  var WELLCOME_MED = /anatom|dissect|surg|skeleton|cadaver|disease|syphilis|venereal|genital|patholog|autops|amputat|\bmedical\b|clinical|childbirth|obstetric|viscera|\bskull\b/i;
+  var CMA_TYPES = { Drawing: 1, Painting: 1, Print: 1, Textile: 1, Poster: 1 };
+  var MET_CLASSES = { Paintings: 1, Drawings: 1, Prints: 1, Textiles: 1, Designs: 1, Posters: 1 };
+  // SMK (Denmark) returns many object kinds; keep the flat, printable, kid-safe ones.
+  var SMK_TYPE = /painting|print|drawing|watercolou?r|gouache|poster|woodcut|lithograph|aquatint|etching/i;
+  var HARVARD_CLASS = { Paintings: 1, Prints: 1, Drawings: 1 };
+  var HARVARD_KINDS = ['Paintings', 'Prints', 'Drawings'];
+  var SMI_TYPE = /painting|drawing|print|watercolor|textile|poster|lithograph|woodcut/i;
+  var SMI_UNITS = ['SAAM', 'FSG', 'CHNDM', 'NPG'];
+  var SMI_MUSEUM = { SAAM: 'Smithsonian American Art Museum', FSG: 'Smithsonian (Freer\u2013Sackler)', CHNDM: 'Cooper Hewitt, Smithsonian', NPG: 'National Portrait Gallery' };
+  // Keep a larger recent-work window across all live collections.
+  var ART_HISTORY_LIMIT = 200;
+  // Earliest year to show. All eras from here on (Japanese prints, Art Nouveau,
+  // botanical plates, modern), not modern-only, for a bigger, more colourful pool.
+  var ART_MIN_YEAR = 1700;
+  var museumProvider = 0;
+  // Best-effort family filter: skip works whose text metadata flags adult content.
+  // Not a guarantee; public-domain records are tagged inconsistently.
+  // English plus a few Danish terms (SMK titles are often Danish): akt/nøgen = nude.
+  var KID_UNSAFE = /\b(nudes?|nudity|naked|erotica?|genitals?|phallus|phallic|sexual|nsfw|shunga|akt|n\u00f8gen|n\u00f8gne)\b/i;
+  // Specific works to exclude regardless of how the museum tagged them.
+  var KID_BLOCK = /\b(last duty|letzte pflicht)\b/i;
+  // Works excluded only when both an artist and a subject word appear (avoids
+  // blocking unrelated abstract pieces that merely use a common word).
+  function kidBlockedPair(text) { return /\botto\b/i.test(text) && /\b(fashion|mode)\b/i.test(text); }
+  function kidSafe(text) { text = String(text || ''); return !KID_UNSAFE.test(text) && !KID_BLOCK.test(text) && !kidBlockedPair(text); }
+  function metText(row) {
+    var tags = (row.tags || []).map(function (tag) { return tag && tag.term; }).join(' ');
+    return [row.title, row.objectName, row.classification, row.culture, row.period, row.medium, row.artistDisplayName, tags].join(' ');
+  }
+  function smkNames(list) {
+    var out = [], i;
+    if (!list) return '';
+    for (i = 0; i < list.length; i++) { if (list[i] && list[i].name) out.push(list[i].name); }
+    return out.join(' ');
+  }
+  function museumTerm(which) {
+    var list = MUSEUM_TERMS[which];
+    return encodeURIComponent(list[Math.floor(Math.random() * list.length)]);
+  }
+  function shuffleArt(list) {
+    var i, j, v;
+    for (i = list.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); v = list[i]; list[i] = list[j]; list[j] = v; }
+    return list;
+  }
+
+  // Give each live work a bright, readable accent so the clock, label and auto
+  // frame (--poster-ink) take a colour from the art, never a flat default. Uses
+  // a museum-supplied colour when present, else a stable hue from the id. All
+  // arithmetic, no pixel reads, so it stays off the TV animation path.
+  function hexToRgb(hex) {
+    hex = String(hex || '').replace('#', '');
+    if (hex.length === 3) hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
+    if (hex.length !== 6) return null;
+    var n = parseInt(hex, 16);
+    return isNaN(n) ? null : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0, s = 0, l = (max + min) / 2, d = max - min;
+    if (d) {
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, s, l];
+  }
+  function hslToHex(h, s, l) {
+    h = (h % 360 + 360) % 360;
+    var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+    function to(v) { v = Math.round((v + m) * 255); v = v < 0 ? 0 : v > 255 ? 255 : v; var o = v.toString(16); return o.length < 2 ? '0' + o : o; }
+    return '#' + to(r) + to(g) + to(b);
+  }
+  function hueFromId(id) {
+    var h = 0, i; id = String(id || '');
+    for (i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 360;
+    return h;
+  }
+  function vividHue(swatches) {
+    var best = null, bestS = 0, i, rgb, hsl;
+    for (i = 0; swatches && i < swatches.length; i++) {
+      rgb = hexToRgb(swatches[i]);
+      if (!rgb) continue;
+      hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+      if (hsl[1] > bestS && hsl[2] > 0.12 && hsl[2] < 0.9) { bestS = hsl[1]; best = hsl[0]; }
+    }
+    return bestS > 0.18 ? best : null;
+  }
+  function artPalette(info) {
+    var hue = null;
+    if (info.hsl && info.hsl.s > 0.18) hue = info.hsl.h;
+    if (hue === null) hue = vividHue(info.swatches);
+    if (hue === null) hue = hueFromId(info.id);
+    return { ink: hslToHex(hue, 0.72, 0.8), shade: 0, opacity: 0.48 };
+  }
+  function mountArtwork(slot, info, image) {
+    if (!info.palette) info.palette = artPalette(info);
+    var backdrop = image.cloneNode(false);
+    backdrop.className = 'sheet-bg museum-backdrop';
+    if (liveArt) {
+      liveArt.image.parentNode.removeChild(liveArt.image);
+      liveArt.backdrop.parentNode.removeChild(liveArt.backdrop);
+    }
+    sheetEl.insertBefore(backdrop, sheetEl.querySelector('.sheet-veil'));
+    $('bg').insertBefore(image, $('bg').querySelector('.scrim'));
+    liveArt = { slot: slot, image: image, backdrop: backdrop, info: info };
+  }
+
+  // The TV keeps one loaded image ahead. Never replace a live work with a
+  // bundled slot while the next museum or its image CDN is still responding.
+  var queuedArt = null, waitingForArt = false, feedTimer = 0, recentArt = [];
+  if (tvLiveArt || onlinePreview) {
+    try {
+      var historyIds = JSON.parse(localStorage.getItem(KEY + '.recentArt'));
+      if (Array.isArray(historyIds)) recentArt = historyIds.slice(-ART_HISTORY_LIMIT);
+    } catch (err) { /* History is optional. */ }
+  }
+  function advanceArtwork() {
+    if ((tvLiveArt || onlinePreview) && museumMode()) {
+      if (waitingForArt) return;
+      waitingForArt = true;
+      // Don't make a press wait out the retry backoff: fetch again now.
+      if (!queuedArt && !museumRequest && feedTimer) { clearTimeout(feedTimer); feedTimer = 0; }
+      resetRotation();
+      render();
+      syncRotation();
+    } else setLook({ wall: nextArtwork() }, { row: 'bg' });
+  }
+  function loadNextArt() {
+    if (museumRequest || queuedArt || feedTimer || document.hidden || !museumMode() || S.c.bg !== 'photo') return;
+    var request = museumRequest = (onlinePreview ? nextPreviewArtwork : liveArtwork)(function (info) {
+      if (request !== museumRequest) return;
+      if (!info) {
+        // Narrow term pools run dry once a lot has been shown, and every
+        // provider skips recent works, so fetches start returning nothing and
+        // the frame sticks on the last artwork. Forget the oldest half of the
+        // history so older works become eligible again; the most recent stay
+        // blocked, so nothing repeats back-to-back.
+        if (recentArt.length > 8) {
+          recentArt = recentArt.slice(Math.floor(recentArt.length / 2));
+          try { localStorage.setItem(KEY + '.recentArt', JSON.stringify(recentArt)); } catch (err) { /* In memory only. */ }
+        }
+        retry(); return;
+      }
+      var image = new Image();
+      image.className = 'museum-photo';
+      image.alt = '';
+      image.onload = function () {
+        if (request !== museumRequest) return;
+        clearTimeout(feedTimer); feedTimer = 0;
+        museumRequest = null;
+        queuedArt = { info: info, image: image };
+        if (!liveArt || waitingForArt) render();
+      };
+      image.onerror = function () { if (request === museumRequest) request.retry(); };
+      image.src = info.imgSrc;
+    });
+    function retry() {
+      if (museumRequest !== request) return;
+      museumRequest = null;
+      request.abort();
+      clearTimeout(feedTimer);
+      feedTimer = setTimeout(function () { feedTimer = 0; loadNextArt(); if (waitingForArt) render(); }, 15000);
+      if (waitingForArt) render();
+    }
+    feedTimer = setTimeout(retry, 45000);
+  }
+  function syncTvMuseum(active, slot, t) {
+    if (!museumMode() || S.c.bg !== 'photo') {
+      clearTimeout(feedTimer); feedTimer = 0;
+      if (museumRequest) museumRequest.abort();
+      museumRequest = null; queuedArt = null; waitingForArt = false;
+    }
+    if (active && t.id === 'home' && !document.hidden) {
+      if (queuedArt && (!liveArt || waitingForArt)) {
+        mountArtwork(slot, queuedArt.info, queuedArt.image);
+        recentArt.push(queuedArt.info.id);
+        recentArt = recentArt.slice(-ART_HISTORY_LIMIT);
+        try { localStorage.setItem(KEY + '.recentArt', JSON.stringify(recentArt)); } catch (err) { /* In memory only. */ }
+        queuedArt = null; waitingForArt = false;
+      }
+      loadNextArt();
+    }
+    if (liveArt) {
+      if (active) liveArt.slot = slot;
+      liveArt.image.hidden = !active;
+      liveArt.backdrop.hidden = !active;
+      stage.classList.toggle('live-picture', active);
+    }
+  }
+  function syncMuseum(shown, t) {
+    var active = !!shown.met && S.c.bg === 'photo' && museumMode() && shown.id === S.c.wall && t.id !== 'wallpaper';
+    syncTvMuseum(active, active ? shown.id : '', t);
+  }
+
+  var previewArtSequence = 0;
+  function nextPreviewArtwork(cb) {
+    previewArtSequence += 1;
+    var token = ('n' + String(Date.now()) + 'x' + String(previewArtSequence)).replace(/[0-9]/g, function (digit) { return 'abcdefghij'.charAt(Number(digit)); });
+    return previewArtwork(token, cb);
+  }
+
+  function previewArtwork(slot, cb) {
+    var request = new window.XMLHttpRequest();
+    request.open('POST', '/museum/next/' + slot);
+    request.setRequestHeader('X-CleanFrame', 'preview');
+    request.timeout = 25000;
+    request.onload = function () {
+      var info = null;
+      if (request.status !== 200) { cb(null); return; }
+      try { info = JSON.parse(request.responseText); } catch (err) { info = null; }
+      if (info) info.imgSrc = '/museum/' + info.id + '.jpg';
+      cb(info);
+    };
+    request.onerror = request.ontimeout = function () { cb(null); };
+    request.retry = function () { cb(null); };
+    request.send();
+    return request;
+  }
+
+  function liveArtwork(cb) {
+    var ctl = { dead: false, xhr: null };
+    ctl.abort = function () { ctl.dead = true; if (ctl.xhr) { try { ctl.xhr.abort(); } catch (err) {} } };
+    function get(url, next) {
+      if (ctl.dead) return;
+      var request = ctl.xhr = new window.XMLHttpRequest();
+      request.open('GET', url);
+      request.timeout = 12000;
+      request.onreadystatechange = function () {
+        var data = null;
+        if (request.readyState !== 4 || ctl.dead) return;
+        if (request.status === 200) { try { data = JSON.parse(request.responseText); } catch (err) { data = null; } }
+        next(data);
+      };
+      try { request.send(); } catch (err) { next(null); }
+    }
+    function cleveland(done) {
+      get('https://openaccess-api.clevelandart.org/api/artworks/?cc0=1&has_image=1&limit=100&q=' + museumTerm('cma'), function (data) {
+        var rows = data && data.data, i, row, img;
+        if (!rows || !rows.length) { done(null); return; }
+        shuffleArt(rows);
+        for (i = 0; i < rows.length; i++) {
+          row = rows[i];
+          if (row.share_license_status !== 'CC0' || !CMA_TYPES[row.type]) continue;
+          if ((row.creation_date_earliest || 0) < ART_MIN_YEAR) continue;
+          if (!kidSafe([row.title, row.description, row.technique, row.type, row.creators && row.creators[0] && (row.creators[0].description || row.creators[0].name)].join(' '))) continue;
+          img = row.images && (row.images.print || row.images.web);
+          if (recentArt.indexOf('cma-' + row.id) >= 0) continue;
+          if (!img || !img.url || !row.creators || !row.creators.length) continue;
+          done({ id: 'cma-' + row.id, museum: 'Cleveland Museum of Art',
+            artist: row.creators[0].description || row.creators[0].name || 'Unknown',
+            name: row.title || '', date: row.creation_date || '', imgSrc: img.url });
+          return;
+        }
+        done(null);
+      });
+    }
+    function metropolitan(done) {
+      var year = new Date().getFullYear();
+      get('https://collectionapi.metmuseum.org/public/collection/v1.1/search?isPublicDomain=true&hasImages=true&dateBegin=' + ART_MIN_YEAR + '&dateEnd=' + year + '&q=' + museumTerm('met'), function (data) {
+        var ids = data && data.objectIDs, tries = 0;
+        ids = shuffleArt((ids || []).slice());
+        ids = ids.filter(function (id) { return recentArt.indexOf('met-' + id) < 0; });
+        // Most hits are photographs or untitled studies; try a few before giving up.
+        (function next() {
+          if (ctl.dead || tries >= 8 || tries >= ids.length) { done(null); return; }
+          get('https://collectionapi.metmuseum.org/public/collection/v1/objects/' + ids[tries++], function (row) {
+            if (row && recentArt.indexOf('met-' + row.objectID) < 0 && row.isPublicDomain && row.primaryImage &&
+                (row.objectBeginDate || 0) >= ART_MIN_YEAR && MET_CLASSES[row.classification] && row.artistDisplayName && kidSafe(metText(row))) {
+              done({ id: 'met-' + row.objectID, museum: 'The Met', artist: row.artistDisplayName,
+                name: row.title || '', date: row.objectDate || '', imgSrc: (row.primaryImage || row.primaryImageSmall).replace(/ /g, '%20') });
+            } else next();
+          });
+        })();
+      });
+    }
+    function chicago(done) {
+      var fields = 'id,title,artist_title,date_display,date_start,image_id,is_public_domain,artwork_type_title,style_titles,color';
+      var query = { bool: { filter: [{ term: { is_public_domain: true } }, { range: { date_start: { gte: ART_MIN_YEAR } } }, { exists: { field: 'image_id' } }] } };
+      var params = { limit: 100, fields: fields.split(','), q: decodeURIComponent(museumTerm('aic')), query: query };
+      get('https://api.artic.edu/api/v1/artworks/search?params=' + encodeURIComponent(JSON.stringify(params)), function (data) {
+        var rows = data && data.data, i, row;
+        if (!rows || !rows.length) { done(null); return; }
+        shuffleArt(rows);
+        for (i = 0; i < rows.length; i++) {
+          row = rows[i];
+          if (!row.is_public_domain || !row.image_id || !row.artist_title || row.date_start < ART_MIN_YEAR) continue;
+          if (['Painting', 'Drawing', 'Print', 'Textile', 'Poster'].indexOf(row.artwork_type_title) < 0) continue;
+          if (recentArt.indexOf('aic-' + row.id) >= 0 || !kidSafe([row.title, row.artist_title, row.style_titles].join(' '))) continue;
+          done({ id: 'aic-' + row.id, museum: 'Art Institute of Chicago', artist: row.artist_title,
+            name: row.title || '', date: row.date_display || '',
+            imgSrc: 'https://www.artic.edu/iiif/2/' + encodeURIComponent(row.image_id) + '/full/1686,/0/default.jpg',
+            hsl: row.color ? { h: row.color.h, s: (row.color.s || 0) / 100 } : null });
+          return;
+        }
+        done(null);
+      });
+    }
+    function statens(done) {
+      get('https://api.smk.dk/api/v1/art/search/?lang=en&rows=40&offset=0&filters=%5Bhas_image%3Atrue%5D,%5Bpublic_domain%3Atrue%5D&keys=' + museumTerm('smk'), function (data) {
+        var rows = data && data.items, i, row, iiif, prod, artist, pdate, year, titles, title, names, text;
+        if (!rows || !rows.length) { done(null); return; }
+        shuffleArt(rows);
+        for (i = 0; i < rows.length; i++) {
+          row = rows[i];
+          iiif = row.image_iiif_id;
+          if (!iiif || recentArt.indexOf('smk-' + row.id) >= 0) continue;
+          prod = row.production;
+          artist = prod && prod[0] && prod[0].creator;
+          if (!artist) continue;
+          pdate = row.production_date && row.production_date[0] && row.production_date[0].start;
+          year = pdate ? parseInt(String(pdate).slice(0, 4), 10) : 0;
+          if (!year || year < ART_MIN_YEAR) continue;
+          names = smkNames(row.object_names) + ' ' + ((row.techniques || []).join(' '));
+          if (!SMK_TYPE.test(names)) continue;
+          titles = row.titles;
+          title = (titles && titles[0] && titles[0].title) || '';
+          text = [title, artist, names].join(' ');
+          if (!kidSafe(text)) continue;
+          done({ id: 'smk-' + row.id, museum: 'National Gallery of Denmark', artist: artist,
+            name: title, date: String(year), imgSrc: iiif + '/full/!1686,/0/default.jpg',
+            swatches: row.colors || [] });
+          return;
+        }
+        done(null);
+      });
+    }
+    function wellcome(done) {
+      get('https://api.wellcomecollection.org/catalogue/v2/works?items.locations.license=cc0,pdm&items.locations.locationType=iiif-image&pageSize=40&include=items,production,contributors,subjects&query=' + museumTerm('wel'), function (data) {
+        var rows = data && data.results, i, row, items, locs, loc, j, k, iiif, prod, dd, label, match, year, subs, text, contribs, artist;
+        if (!rows || !rows.length) { done(null); return; }
+        shuffleArt(rows);
+        for (i = 0; i < rows.length; i++) {
+          row = rows[i];
+          if (recentArt.indexOf('wel-' + row.id) >= 0) continue;
+          iiif = '';
+          items = row.items || [];
+          for (j = 0; j < items.length && !iiif; j++) {
+            locs = items[j].locations || [];
+            for (k = 0; k < locs.length; k++) {
+              loc = locs[k];
+              if (loc.locationType && loc.locationType.id === 'iiif-image' && loc.url) { iiif = loc.url; break; }
+            }
+          }
+          if (!iiif) continue;
+          year = 0;
+          prod = row.production || [];
+          for (j = 0; j < prod.length && !year; j++) {
+            dd = prod[j].dates || [];
+            for (k = 0; k < dd.length && !year; k++) {
+              label = String(dd[k].label || '');
+              match = label.match(/\d{4}/);
+              if (match) year = parseInt(match[0], 10);
+            }
+          }
+          if (year && year < ART_MIN_YEAR) continue;
+          subs = (row.subjects || []).map(function (s) { return s.label; }).join(' ');
+          text = [row.title, subs].join(' ');
+          if (!kidSafe(text) || WELLCOME_MED.test(text)) continue;
+          contribs = row.contributors || [];
+          artist = (contribs[0] && contribs[0].agent && contribs[0].agent.label) || 'Wellcome Collection';
+          done({ id: 'wel-' + row.id, museum: 'Wellcome Collection', artist: artist,
+            name: row.title || '', date: year ? String(year) : '',
+            imgSrc: iiif.replace(/\/info\.json$/, '') + '/full/1686,/0/default.jpg' });
+          return;
+        }
+        done(null);
+      });
+    }
+    function harvard(done) {
+      var key = API_KEYS.harvard;
+      if (!key) { done(null); return; }
+      var cls = HARVARD_KINDS[Math.floor(Math.random() * HARVARD_KINDS.length)];
+      get('https://api.harvardartmuseums.org/object?apikey=' + key + '&hasimage=1&size=45&sort=random&classification=' + encodeURIComponent(cls) + '&fields=id,title,dated,datebegin,people,classification,copyright,imagepermissionlevel,primaryimageurl,colors&q=' + museumTerm('harv'), function (data) {
+        var rows = data && data.records, i, row, people, artist, text;
+        if (!rows || !rows.length) { done(null); return; }
+        shuffleArt(rows);
+        for (i = 0; i < rows.length; i++) {
+          row = rows[i];
+          if (recentArt.indexOf('harv-' + row.id) >= 0) continue;
+          // Displayable, no active copyright claim, and old enough to be public domain.
+          if (!row.primaryimageurl || row.imagepermissionlevel !== 0 || row.copyright) continue;
+          if (HARVARD_CLASS[row.classification] !== 1) continue;
+          if (!row.datebegin || row.datebegin < ART_MIN_YEAR || row.datebegin > 1900) continue;
+          people = row.people || [];
+          artist = people[0] && people[0].name;
+          if (!artist) continue;
+          text = [row.title, artist, row.classification].join(' ');
+          if (!kidSafe(text)) continue;
+          done({ id: 'harv-' + row.id, museum: 'Harvard Art Museums', artist: artist,
+            name: row.title || '', date: row.dated || String(row.datebegin), imgSrc: row.primaryimageurl,
+            swatches: (row.colors || []).map(function (c) { return c.color; }) });
+          return;
+        }
+        done(null);
+      });
+    }
+    function smithsonian(done) {
+      var key = API_KEYS.smithsonian;
+      if (!key) { done(null); return; }
+      var unit = SMI_UNITS[Math.floor(Math.random() * SMI_UNITS.length)];
+      var q = museumTerm('smi') + '%20AND%20unit_code:' + unit + '%20AND%20online_media_type:Images';
+      get('https://api.si.edu/openaccess/api/v1.0/search?api_key=' + key + '&rows=40&q=' + q, function (data) {
+        var rows = data && data.response && data.response.rows, i, row, c, dnr, ids, media, m, artist, otype, year, dates, firstDate, match, text;
+        if (!rows || !rows.length) { done(null); return; }
+        shuffleArt(rows);
+        for (i = 0; i < rows.length; i++) {
+          row = rows[i];
+          if (recentArt.indexOf('smi-' + row.id) >= 0) continue;
+          c = row.content || {};
+          dnr = c.descriptiveNonRepeating || {};
+          ids = c.indexedStructured || {};
+          media = (dnr.online_media && dnr.online_media.media) || [];
+          m = media[0];
+          if (!m || !m.idsId || !(m.usage && m.usage.access === 'CC0')) continue;
+          otype = (ids.object_type || []).join(' ');
+          if (!SMI_TYPE.test(otype)) continue;
+          artist = ids.name && ids.name[0];
+          if (!artist) continue;
+          dates = ids.date || [];
+          firstDate = dates[0] || '';
+          year = 0;
+          match = String(firstDate).match(/\d{4}/);
+          if (match) year = parseInt(match[0], 10);
+          if (year && year < ART_MIN_YEAR) continue;
+          text = [row.title, artist, otype].join(' ');
+          if (!kidSafe(text)) continue;
+          done({ id: 'smi-' + row.id, museum: SMI_MUSEUM[unit] || 'Smithsonian', artist: artist,
+            name: row.title || '', date: firstDate || (year ? String(year) : ''),
+            imgSrc: 'https://ids.si.edu/ids/iiif/' + encodeURIComponent(m.idsId) + '/full/1686,/0/default.jpg' });
+          return;
+        }
+        done(null);
+      });
+    }
+    // Cycle the first-choice collection; failed providers fall through to the others.
+    var providers = [metropolitan, cleveland, chicago, statens, wellcome, harvard, smithsonian], start = museumProvider++ % providers.length;
+    var order = providers.slice(start).concat(providers.slice(0, start));
+    function attempt(i) {
+      if (ctl.dead) return;
+      if (i >= order.length) { cb(null); return; }
+      ctl.retry = function () { attempt(i + 1); };
+      order[i](function (info) { if (ctl.dead) return; if (info) cb(info); else attempt(i + 1); });
+    }
+    attempt(0);
+    return ctl;
+  }
+
   function render() {
     var t = top(), sheet = !!V[t.id].sheet, shown = wall(S.shown ? S.shown.wall : S.c.wall), palette = ADAPTIVE_INK[shown.id];
     var adaptive = applyAdaptiveInk(palette), tr = adaptive && palette.tr ? palette.tr.pol : shown.ut.tr, br = adaptive && palette.br ? palette.br.pol : shown.ut.br;
     stage.className = 'stage bg-' + S.c.bg + ' l-' + S.c.layout + ' v-' + S.variant + ' m-' + (materialApplies() ? S.c.material : 'none') + ' f-' + S.c.focus + ' a-' + S.c.apps + ' u-' + S.c.controls + ' g-' + S.geom + ' tone-' + shown.tone + ' tr-' + tr + ' br-' + br + wallClasses(shown) + inkRungClasses(palette, adaptive) + ' at-' + t.id + ' font-' + homeFont() + (homeFont() !== 'manrope' ? ' font-custom' : '') + (S.fontSwitch ? ' is-font-switch' : '') + (adaptive ? ' has-adaptive-ink adaptive-tl-' + palette.tl.pol : '') + (!adaptive && shown.clockInk ? ' has-clock-ink' : '') + (!adaptive && shown.dockClockInk ? ' has-dock-clock-ink' : '') + (registeredMaterial(shown.id) ? ' registered-material' : '') + (sheet && t.id !== 'settings' ? ' is-sheet' : '') + (S.reflow ? ' is-reflow' : '')
-      + (t.id === 'settings' || isSettingsDetail(t) ? ' with-preview' : '') + ' frame-' + S.c.frame + ' border-' + S.c.border + ' title-' + S.c.title;
+      + (t.id === 'settings' || isSettingsDetail(t) ? ' with-preview' : '') + ' frame-' + S.c.frame + ' border-' + S.c.border + ' title-' + S.c.title + ' light-' + S.c.light + ' warmth-' + S.c.warmth;
+    if (serifPreview) stage.classList.add('serif-ui');
+    if (serifPreview && S.c.bg === 'photo') {
+      stage.classList.add('exhibition');
+    }
+    if (onlinePreview || tvLiveArt) syncMuseum(shown, t);
     if (!adaptive && shown.clockInk) stage.style.setProperty('--clock-ink', shown.clockInk);
     else stage.style.removeProperty('--clock-ink');
     if (!adaptive && shown.dockClockInk) stage.style.setProperty('--dock-clock-ink', shown.dockClockInk);
@@ -1291,6 +1873,9 @@
     applyHomeFont();
     syncIdle();
     sceneEl.style.setProperty('--idle-dim', String((100 - Number(S.c.brightness)) / 100));
+    // Idle credit reads 10% brighter than the dimmed artwork, as a quiet grey.
+    var creditGrey = Math.round(255 * Math.min(Number(S.c.brightness) + 10, 100) / 100);
+    sceneEl.style.setProperty('--idle-credit', 'rgb(' + creditGrey + ',' + creditGrey + ',' + creditGrey + ')');
     sceneEl.classList.toggle('idle-preview', idlePreview(t));
     if (!sheet || t.id === 'settings') renderHome(t);
     renderSheet(t, sheet);
@@ -1338,23 +1923,57 @@
     if (!metrics || !metrics.digitCell) return text;
     return text.replace(/[0-9]/g, function (digit) { return '<span class="clock-digit">' + digit + '</span>'; });
   }
+  var posterClockKey = '', posterMarkup = '';
+  function posterClock() {
+    var now = new Date(), hour = now.getHours(), minute = now.getMinutes(), key = hour + ':' + minute;
+    var hours = ('0' + (hour % 12 || 12)).slice(-2), minutes = ('0' + minute).slice(-2);
+    var period = hour < 12 ? 'AM' : 'PM', i, spokes = '', dots = '';
+    if (key === posterClockKey) return posterMarkup;
+    for (i = 0; i < 6; i++) spokes += '<path d="M0 -45V45" transform="rotate(' + (30 * i) + ')"/>';
+    for (i = 0; i < 60; i++) {
+      dots += '<circle cx="' + (5 + i % 10 * 10) + '" cy="' + (5 + Math.floor(i / 10) * 10) +
+        '" r="3.3" opacity="' + (i < minute ? '1' : '.25') + '"/>';
+    }
+    posterClockKey = key;
+    posterMarkup = '<span class="clock" role="img" aria-label="' + hours + ':' + minutes + ' ' + period +
+      '">' + hours + '<br>' + minutes + '</span><div class="minute-mark" aria-hidden="true">' +
+      '<svg viewBox="-50 -50 100 100" stroke="currentColor" stroke-width="10">' + spokes + '</svg>' +
+      '<span>' + period + '</span><svg class="minute-grid" viewBox="0 0 100 60" fill="currentColor">' + dots + '</svg></div>';
+    return posterMarkup;
+  }
   function renderCaption(t, hs) {
     var html = '<span class="clock">' + clockHtml() + '</span>';
     if (S.c.layout !== 'horizon' && S.c.apps !== 'icons' && hs.items[hs.i] && (S.c.layout === 'list' ? photoLabel(hs.items[hs.i].id, false).size < 88 || photoLabel(hs.items[hs.i].id, false).ellipsis : hs.zone === 'apps' && reducedDockLabel(hs.items[hs.i].id))) html += '<span class="cap-line full-name">' + esc(app(hs.items[hs.i].id).name) + '</span>';
+    var work = wall(S.shown ? S.shown.wall : S.c.wall);
+    if (stage.classList.contains('exhibition')) {
+      var info = liveArt && !liveArt.image.hidden ? liveArt.info : work.met || { name: work.name, artist: '', museum: '', date: '', palette: { ink: '#fff6dc', shade: 0, opacity: .48 } };
+      var colors = info.palette || (work.met || metWorks[0].met).palette, shade = colors.shade;
+      stage.style.setProperty('--poster-ink', colors.ink);
+      stage.style.setProperty('--poster-shade', 'rgba(' + [shade, shade, shade, colors.opacity].join(',') + ')');
+      html = posterClock() + '<div class="work-label"><span>' + esc(info.museum || (work.met ? 'The Met' : '')) + '</span><strong>' +
+        esc(info.name || work.name) + '</strong><div>' + esc(info.artist) + (info.date ? ' · ' + esc(info.date) : '') + '</div></div>';
+    }
     setHTML(caption, html);
   }
 
   function utilBtn(z, i, action, inner, extra, name) {
     return '<button type="button" tabindex="-1" class="u' + (extra || '') + '" data-z="' + z + '" data-i="' + i + '" data-action="' + action + '" aria-label="' + esc(name) + '"><span class="u-content">' + inner + '</span></button>';
   }
+  function artworkActionLabel() {
+    return waitingForArt ? (museumRequest ? 'Loading artwork…' : 'Retrying artwork…') : 'Next artwork';
+  }
   function renderUtils(hs) {
     var html = '', style = hs.mode === 'arrange' && S.c.controls !== 'text' ? 'both' : S.c.controls;
     var iconsOnly = style === 'icons', U = utils(), focused = null;
     utilsEl.className = 'utils quiet-utils is-' + style + (hs.zone === 'util' || hs.zone === 'ctl' ? ' is-awake' : '');
-    U.forEach(function (u, i) { html += utilBtn('util', i, 'util.' + u, icon(UTIL[u][1], '', true) + '<span class="u-label">' + UTIL[u][0] + '</span>', '', UTIL[u][0]); });
+    U.forEach(function (u, i) { html += utilBtn('util', i, 'util.' + u, icon(UTIL[u][1], '', true) + '<span class="u-label">' + (u === 'advance' ? artworkActionLabel() : UTIL[u][0]) + '</span>', '', UTIL[u][0]); });
     setHTML(utilsEl, html);
     Array.prototype.forEach.call(utilsEl.querySelectorAll('.u'), function (b) {
       var z = b.getAttribute('data-z'), focus = hs.zone === z && hs.u === Number(b.getAttribute('data-i'));
+      if (b.getAttribute('data-action') === 'util.advance') {
+        b.setAttribute('aria-busy', waitingForArt ? 'true' : 'false');
+        b.setAttribute('title', artworkActionLabel());
+      }
       b.className = b.className.replace(/\s+is-focus/g, '') + (focus ? ' is-focus' : '');
       if (focus) focused = b;
     });
@@ -1364,11 +1983,11 @@
   function renderUtilFocusLabel(button) {
     var text, key, r, sr, scale, width, x;
     if (!button) { utilFocusLabel.className = 'util-focus-label'; utilFocusKey = ''; return; }
-    text = S.err ? 'Not saved. OK tries again.' : button.getAttribute('aria-label');
+    text = S.err ? 'Not saved. OK tries again.' : button.getAttribute('data-action') === 'util.advance' ? artworkActionLabel() : button.getAttribute('aria-label');
     key = button.getAttribute('data-action') + '|' + text + '|' + homeFont();
     if (key !== utilFocusKey) {
       utilFocusLabel.className = 'util-focus-label'; utilFocusLabel.textContent = text;
-      utilFocusLabel.offsetWidth;
+      if (!serifPreview) utilFocusLabel.offsetWidth;
       utilFocusKey = key;
     }
     r = button.getBoundingClientRect(); sr = homeEl.getBoundingClientRect(); scale = sr.width / 1920 || 1;
@@ -1428,6 +2047,11 @@
   function renderHorizon(hs) {
     var selected = hs.items[hs.i], count = hs.items.length, pitch = Math.min(204, 1728 / count);
     var start = 864 - (count - 1) * pitch / 2, centre = start + hs.i * pitch;
+    if (serifPreview) {
+      var margin = (1728 - pitch * count) / 2;
+      horizonRow.style.setProperty('--shelf-margin', px(margin));
+      horizonRow.parentNode.style.setProperty('--shelf-offset', px(margin * .60));
+    }
     var label = selected && hs.zone !== 'util' ? app(selected.id).name : '', half;
     horizonFocus.hidden = !label;
     if (label) {
@@ -1671,7 +2295,7 @@
     else sheetView.removeAttribute('aria-modal');
     sceneEl.setAttribute('aria-hidden', sheet || isSettingsDetail(t) ? 'true' : 'false');
     if (t.id === 'settings' || isSettingsDetail(t)) {
-      var idle = idlePreview(t), name = S.c.bg === 'photo' ? wall(S.wallShown || S.c.wall).name : VALUE_NAMES[S.c.bg];
+      var idle = idlePreview(t), name = S.c.bg === 'photo' ? displayedName(S.wallShown || S.c.wall) : VALUE_NAMES[S.c.bg];
       if (idle) name += ' · ' + S.c.brightness + '%';
       else if (t.id === 'settings' && t.f.id === 'wall') name += ' · ' + (wallIndex(S.c.wall) + 1) + ' of ' + WALLS.length;
       // The gallery shows the artwork title and position below the picture.
@@ -1690,6 +2314,7 @@
     appearanceEl.hidden = !isSettingsDetail(t);
     if (appearanceEl.hidden) { appearanceEl.removeAttribute('aria-modal'); return; }
     appearanceEl.setAttribute('aria-modal', 'true');
+    appearanceRows.style.transform = '';
     if (t.id === 'wallpaper') { renderWallpaper(t); return; }
     V.appearance.norm(t);
     appearanceEl.className = 'appearance detail-' + t.group;
@@ -1714,7 +2339,7 @@
           if (item.compact) return command(item, '<span class="setting-name">' + esc(item.label) + '</span>', 'is-compact');
           if (swatch || item.thumbnail) body += item.value === 'light' || item.value === 'dark'
             ? '<span class="setting-swatch swatch-' + item.value + '" aria-hidden="true"></span>'
-            : '<img class="setting-swatch" src="' + WP + S.c.wall + '-thumb.jpg" alt="">';
+            : '<img class="setting-swatch" src="' + esc(liveArt && !liveArt.image.hidden ? liveArt.image.src : WP + S.c.wall + '-thumb.jpg') + '" alt="">';
           if (item.mark) body += '<span class="setting-mark" aria-hidden="true">' + markHtml(item.mark, 48, 36, 32) + '</span>';
           body += '<span class="setting-copy"><span class="setting-name">' + esc(item.label) + '</span>'
             + (item.description ? '<span class="setting-description">' + esc(item.description) + '</span>' : '') + '</span>';
@@ -1723,6 +2348,17 @@
         }).join('') + '</div>'
         + (section.reason ? '<p class="setting-reason">' + esc(section.reason) + '</p>' : '') + '</section>';
     }).join(''));
+    // When a group is taller than the panel (e.g. the Serif frame group with
+    // Lighting and Light tone added), scroll it so the focused row stays visible.
+    var focusEl = appearanceRows.querySelector('.setting-choice.is-focus');
+    var sectionEl = focusEl && focusEl.closest ? focusEl.closest('.setting-section') : null;
+    var scroll = 0;
+    if (sectionEl) {
+      var band = 1080 - appearanceRows.offsetTop - 56, sTop = sectionEl.offsetTop, sBot = sTop + sectionEl.offsetHeight;
+      if (sBot > band) scroll = sBot - band;
+      if (sTop - scroll < 0) scroll = sTop;
+    }
+    appearanceRows.style.transform = scroll ? 'translate3d(0,' + (-scroll) + 'px,0)' : '';
     if (S.pending) status = '<p>Loading ' + esc(S.pending.row === 'font' ? FONTS[S.pending.target.font].name : 'your choice') + '…</p><p>Back cancels this change.</p>';
     else if (error) {
       status = '<p class="setting-error">' + (error.type === 'save' ? 'Couldn’t save this change.' : error.type === 'font' ? 'Couldn’t load ' + esc(FONTS[error.font].name) + '.' : 'Couldn’t load this appearance.') + ' Your current choice is kept.</p>'
@@ -1827,7 +2463,7 @@
     settings: function () {
       return '<h2 class="s-title">Settings</h2>'
         + '<nav class="settings-head" aria-label="Settings actions" data-slot="head"></nav>'
-        + '<div class="settings-overview" data-slot="list"></div>'
+        + '<div class="settings-overview"><div class="settings-track" data-slot="list"></div></div>'
         + '<div class="settings-help" data-slot="help" aria-live="polite"></div>';
     },
     message: function (t) {
@@ -1929,7 +2565,7 @@
       }).join(''));
       keyed(el.list, SETTINGS_ROWS, function (node, row) {
         var current = settingValue(row), enabled = settingEnabled(row.axis), label = LOOK_NAMES[row.axis], value;
-        if (row.axis === 'wall') value = wall(current).name;
+        if (row.axis === 'wall') value = displayedName(current);
         else if (row.axis === 'mode' && current === 'open') value = 'On open';
         else if (row.axis === 'title') value = current === 'above' ? 'Above icon' : 'Below icon';
         else if (row.axis === 'idle' && current === '20') value = '20 seconds';
@@ -1942,6 +2578,20 @@
         node.firstChild.disabled = !enabled;
         node.firstChild.setAttribute('aria-disabled', String(!enabled));
       });
+      // Keep the focused row inside the panel: the serif list (with Lighting and
+      // Light tone) is taller than the view, so scroll the track to follow focus.
+      var cur = el.list.querySelector('.settings-line.is-current'), scroll = 0;
+      if (cur) {
+        var band = el.list.parentNode.clientHeight, maxScroll = Math.max(0, el.list.scrollHeight - band);
+        var cTop = cur.offsetTop, cBot = cTop + cur.offsetHeight + 12, lastFocusable = true, after = cur.nextElementSibling;
+        while (after) { if (after.className.indexOf('is-disabled') < 0) { lastFocusable = false; break; } after = after.nextElementSibling; }
+        // On the last focusable row, scroll to the end so trailing disabled rows
+        // (e.g. Idle brightness while Hide controls is Off) are still visible.
+        if (lastFocusable) scroll = maxScroll; else if (cBot > band) scroll = cBot - band;
+        if (scroll > maxScroll) scroll = maxScroll;
+        if (cTop - scroll < 0) scroll = cTop;
+      }
+      el.list.style.transform = scroll ? 'translate3d(0,' + (-scroll) + 'px,0)' : '';
       if (error) help = '<span class="setting-error">' + (error.type === 'save' ? 'Couldn’t save.' : 'Couldn’t load this choice.') + '</span><span class="remote-key">OK</span>Try again';
       else if (S.pending) help = 'Loading… &nbsp; Back cancels this change.';
       else {
@@ -2022,6 +2672,7 @@
     function finish(bundle) {
       var c = next(S.c.home.slice(), S.c.recent.slice()), fontChanged = target.font !== S.c.font, reflow = target.apps !== S.c.apps || target.controls !== S.c.controls || fontChanged, frame, fontFrame;
       Object.keys(target).forEach(function (key) { c[key] = target[key]; });
+      if (opts.rotation) c.mode = opts.rotation;
       S.pending = null; S.wallPending = null;
       if (!opts.transient && changed && !write(c, 'Appearance')) { S.lookError = { type: 'save', patch: changes, row: opts.row || S.appearanceFocus, transient: false }; render(); syncRotation(); return; }
       if (opts.transient) S.c = c;
@@ -2128,22 +2779,48 @@
     if (!resting && !idleTimer && !S.pending) idleTimer = setTimeout(restHome, Number(S.c.idle) * 1000);
   }
   var clockTimer = 0, rotationTimer = 0, activeSince = 0, activeMs = 0, rotationKey = '';
+  function nextArtwork() {
+    if (museumMode() && metWorks.length) {
+      return metWorks[(metWorks.indexOf(wall(S.c.wall)) + 1) % metWorks.length].id;
+    }
+    return WALLS[(wallIndex(S.c.wall) + 1) % WALLS.length].id;
+  }
   function rotationActive() { return !document.hidden && top().id === 'home' && S.c.bg === 'photo' && !S.pending && mode().min > 0; }
   function pauseRotation() {
     if (activeSince) { activeMs += Date.now() - activeSince; activeSince = 0; }
     clearTimeout(rotationTimer); rotationTimer = 0;
   }
-  function resetRotation() { pauseRotation(); activeMs = 0; rotationKey = ''; }
+  var museumDue = 0;
+  function resetRotation() {
+    pauseRotation(); activeMs = 0; rotationKey = ''; museumDue = 0;
+    if (serifPreview) {
+      try { localStorage.removeItem(KEY + '.due'); } catch (err) { /* Memory timer still works. */ }
+    }
+  }
+  function museumDelay(interval) {
+    var now = Date.now();
+    if (!museumDue) {
+      try { museumDue = Number(localStorage.getItem(KEY + '.due')); } catch (err) { museumDue = 0; }
+      if (!museumDue || museumDue > now + interval) {
+        museumDue = now + interval;
+        try { localStorage.setItem(KEY + '.due', String(museumDue)); } catch (err) { /* Session only. */ }
+      }
+    }
+    return museumDue - now;
+  }
   function syncRotation() {
     var key = S.c.wall + '|' + S.c.mode;
     pauseRotation();
     if (key !== rotationKey) { activeMs = 0; rotationKey = key; }
     if (!rotationActive()) return;
     activeSince = Date.now();
+    var interval = mode().min * QA.minuteMs;
+    var delay = museumMode() ? museumDelay(interval) : interval - activeMs;
     rotationTimer = setTimeout(function () {
+      if (museumMode()) museumDue = Date.now() + interval;
       pauseRotation(); activeMs = 0;
-      if (rotationActive()) setLook({ wall: WALLS[(wallIndex(S.c.wall) + 1) % WALLS.length].id }, { row: 'bg' });
-    }, Math.max(10, mode().min * QA.minuteMs - activeMs));
+      if (rotationActive()) advanceArtwork();
+    }, Math.max(10, delay));
   }
   function updateClock() {
     clearTimeout(clockTimer);

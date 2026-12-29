@@ -1,0 +1,11 @@
+{
+  "_README": "Copy this file to .local/sources.json and paste free API keys. .local/ is git-ignored, so keys never get committed. They are baked into your private widget at package time and are stripped from the public export (pnpm export:public). Leave a key empty to disable that source; it is skipped with no error.",
+  "_keys": {
+    "harvard": "Free, instant: https://harvardartmuseums.org/collections/api  (request an API key form)",
+    "smithsonian": "Free via api.data.gov: https://api.data.gov/signup/  (one key works for the Smithsonian Open Access API)",
+    "europeana": "Free: https://pro.europeana.eu/pages/get-api-keys  (register for an API key / wskey)"
+  },
+  "harvard": "",
+  "smithsonian": "",
+  "europeana": ""
+}

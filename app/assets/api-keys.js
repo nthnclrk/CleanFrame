@@ -1,0 +1,1 @@
+window.CLEANFRAME_KEYS = {};

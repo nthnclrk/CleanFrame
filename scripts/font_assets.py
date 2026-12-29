@@ -66,10 +66,32 @@ def font_overlay(root=ROOT, include_private=True):
     return assets
 
 
+def api_key_overlay(root=ROOT, include_private=True):
+    """Inject public-collection API keys from ignored .local/sources.json.
+
+    Keys never live in app/ and are absent from the public export
+    (include_private is False there), so no key reaches a public download.
+    A keyed source is simply skipped at runtime when its key is absent.
+    """
+    keys = {}
+    if include_private:
+        try:
+            data = json.loads((root / '.local/sources.json').read_text())
+        except (FileNotFoundError, ValueError):
+            data = {}
+        for name in ('harvard', 'smithsonian', 'europeana'):
+            value = data.get(name) if isinstance(data, dict) else None
+            if isinstance(value, str) and value.strip():
+                keys[name] = value.strip()
+    body = 'window.CLEANFRAME_KEYS = ' + json.dumps(keys) + ';\n'
+    return {'assets/api-keys.js': body.encode()}
+
+
 def write_widget_archive(output, root=ROOT, include_private=True, identity=None):
     """Create an unsigned archive without reading signing or device settings."""
     app = root / 'app'
     overlay = font_overlay(root, include_private)
+    overlay.update(api_key_overlay(root, include_private))
     if identity is not None:
         overlay['config.xml'] = override_identity((app / 'config.xml').read_bytes(), identity)
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED, allowZip64=False) as package:

@@ -313,7 +313,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 .settings-command .ico{width:30px;height:30px;margin-right:14px}
 .settings-command[data-id="done"]{background:rgba(255,255,255,.105);border-color:rgba(255,255,255,.42)}
 .settings-head .settings-command.is-focus{color:var(--solid-ink);background:var(--solid);border-color:transparent}
-.settings-overview{position:absolute;left:74px;top:170px;width:660px}
+.settings-overview{position:absolute;left:74px;top:170px;width:660px;height:884px;overflow:hidden}
+.settings-track{position:relative;transition:transform 220ms var(--ease)}
 .settings-line{position:relative;width:100%;height:58px;border-radius:12px;letter-spacing:-.45px}
 .settings-line.starts-artwork{margin-top:34px}
 .settings-line.starts-artwork::before{content:"";position:absolute;top:-18px;left:26px;right:60px;height:2px;background:var(--line)}
@@ -748,3 +749,150 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 .detail-frame .section-idle .setting-choice,.detail-frame .section-brightness .setting-choice{font-size:30px}
 .detail-layout .setting-section+.setting-section,.detail-frame .setting-section+.setting-section{margin-top:22px}
 .detail-layout .is-horizontal .setting-choice,.detail-frame .is-horizontal .setting-choice{min-height:80px}
+
+/* Serif gallery. Only the art remains when Home goes idle. */
+.museum-photo{position:absolute;left:0;top:0;width:1920px;height:1080px;object-fit:cover}
+.exhibition .scene .bg>.shade{display:none}
+.exhibition .home .caption{left:68px;top:42px;width:650px;height:976px;color:white;pointer-events:none}
+.exhibition .work-label{position:absolute;bottom:0;left:12px;right:0;font:500 28px/1.3 Manrope,Arial,sans-serif;letter-spacing:-.4px}
+.exhibition .work-label span{display:block;font-size:21px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+.exhibition .work-label strong{display:block;margin:8px 0 2px;font-size:48px;letter-spacing:-1.7px}
+.exhibition .work-label>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exhibition .home .util-focus-label.is-on{background:#111;padding:0 12px;height:46px;line-height:46px}
+.exhibition .home .horizon{right:62px;left:auto;width:1728px;bottom:76px;transform-origin:right bottom;transform:translateX(var(--shelf-offset)) scale(.60)}
+.exhibition .home .horizon-row{border:none;height:168px}
+.exhibition .home .horizon-app{bottom:16px}
+.exhibition .horizon-focus::before{display:none}
+.exhibition .home .horizon-name{font-weight:700;font-size:40px;letter-spacing:-1px;top:100%;line-height:64px}
+.exhibition.title-above .home .horizon-name{top:-76px;background:#111;padding:0 20px;border-radius:32px}
+.exhibition .scene .bg>.scrim{top:0;height:1080px;background:linear-gradient(0deg,rgba(0,0,0,.76),transparent 26%),radial-gradient(ellipse 57% 112% at 10% 32%,var(--poster-shade) 0%,var(--poster-shade) 39%,transparent 78%)}
+.exhibition .home .clock{font-family:var(--font-display-family),Arial,sans-serif;font-size:399px;font-weight:700;line-height:.88;letter-spacing:-.083em;color:var(--poster-ink);text-shadow:none;margin-left:-18px}
+.exhibition.font-manrope .home .clock{font-family:'Helvetica Neue',Arial,sans-serif;font-weight:900;font-size:410px;line-height:.81;letter-spacing:-.026em}
+.exhibition .minute-mark{position:absolute;top:19px;left:482px;color:var(--poster-ink);display:flex;align-items:center;font:bold 31px/1 Arial,sans-serif;letter-spacing:-1px}
+.minute-mark svg{display:block;width:76px;height:76px}
+.minute-mark span{margin-left:14px}
+.minute-mark .minute-grid{position:absolute;top:100px;left:4px;width:128px;height:77px}
+.exhibition .home .quiet-utils{padding:10px 20px;top:48px;right:64px;opacity:1;transition:opacity 150ms linear}
+.exhibition .home .quiet-utils.is-awake,.exhibition .home .quiet-utils:hover{opacity:1}
+.exhibition .home .quiet-utils.is-awake .u{opacity:1}
+.exhibition .home .horizon-app{opacity:.95}
+.exhibition .home .horizon-app.is-focus{background:transparent;color:white;box-shadow:none;opacity:1}
+.exhibition .home .horizon-app.is-focus::after{content:"";position:absolute;bottom:0;left:58px;width:20px;height:20px;border-radius:50%;background:#ff4923}
+.exhibition .home .horizon-name{font-size:36px}
+.exhibition.font-custom .home .clock{font-size:355px;line-height:.95;letter-spacing:-.045em}
+.service-type{display:inline-block;text-align:center;font-family:Arial,sans-serif;font-weight:900;line-height:.82;letter-spacing:-.055em}
+.exhibition .home .quiet-utils .u:not(.is-focus){opacity:1;color:white}
+.exhibition .home .quiet-utils .u:not(.is-focus) .ut-underlay{stroke:rgba(0,0,0,.68);stroke-width:3.5px}
+.exhibition .home .quiet-utils .u:not(.is-focus) .ut-ink{stroke:white}
+
+/* The gallery uses the same decoded artwork behind every Home layout. */
+.live-picture .mat-img,.live-picture .ph-field-img{visibility:hidden}
+.live-picture .mat,.live-picture .ph-plate{background:rgba(15,14,13,.62)}
+.serif-ui.with-preview .sheet-veil{background:linear-gradient(90deg,rgba(12,12,12,.96),rgba(12,12,12,.82) 45%,rgba(12,12,12,.72))}
+.serif-ui .s-title,.serif-ui .settings-title{font-family:'Helvetica Neue',Arial,sans-serif;font-weight:900;letter-spacing:-2px}
+.serif-ui .settings-line.is-current,.serif-ui .setting-choice.is-focus,.serif-ui .settings-command.is-focus{background:#ff542d;color:#100f0e;border-radius:4px}
+.serif-ui .settings-group-value,.serif-ui .settings-caption span:last-child{max-width:295px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.serif-ui .detail-rotation .setting-choice{min-height:76px}
+.serif-ui .detail-frame .section-brightness .setting-choice{font-size:23px;padding:4px;justify-content:center;flex-direction:column;line-height:30px}
+.serif-ui .section-brightness .setting-tick{height:21px;margin:0}
+.serif-ui .section-brightness .setting-tick .ico{height:19px}
+.exhibition.l-dock .home .caption{transform-origin:top left;transform:scale(.59)}
+.exhibition.l-list .home .caption{left:auto;right:78px;top:52px;align-items:flex-start;text-align:left;transform-origin:top right;transform:scale(.58)}
+.exhibition.l-list .home .quiet-utils{top:auto;bottom:78px;right:74px}
+.exhibition.l-list .scene .bg>.scrim{background:linear-gradient(90deg,rgba(0,0,0,.68),transparent 62%),radial-gradient(ellipse 48% 80% at 91% 20%,var(--poster-shade),transparent)}
+.serif-ui.exhibition.l-list .home .caption .clock,.serif-ui.exhibition.l-dock .home .caption .clock{color:var(--poster-ink);text-shadow:none}
+.serif-ui.exhibition.l-list .work-label,.serif-ui.exhibition.l-dock .work-label{color:white;text-shadow:0 2px 5px #111}
+.serif-ui.exhibition.l-dock .work-label{bottom:85px}
+.serif-ui.exhibition.l-list .home .caption{right:110px}
+.serif-ui .horizon-focus,.serif-ui .horizon-app,.serif-ui .quiet-utils .u,.serif-ui .util-focus-label{transition-duration:65ms}
+.serif-ui.exhibition .home .quiet-utils .u.is-focus{background:transparent;color:#ff4923;box-shadow:none;outline:3px dotted #ff4923;outline-offset:5px;border-radius:50%}
+.serif-ui.exhibition .home .util-focus-label.is-on{background:transparent;color:#ff4923}
+.serif-ui.exhibition .scene.is-resting .home{opacity:1;pointer-events:none}
+.serif-ui.exhibition .scene.is-resting .home>*:not(.caption){opacity:0}
+.serif-ui.exhibition .scene.is-resting .home .caption{left:68px;right:auto;top:auto;bottom:62px;width:1200px;height:180px;transform:none}
+.serif-ui.exhibition .scene.is-resting .caption>.clock,.serif-ui.exhibition .scene.is-resting .caption>.minute-mark{display:none}
+.serif-ui.exhibition .scene.is-resting .work-label{bottom:0;color:white}
+
+/* Idle shows only the artwork and its white credit, above the dimming layer. */
+.serif-ui.exhibition .scene.is-resting .home{z-index:11}
+.serif-ui.exhibition .scene.is-resting .work-label{text-shadow:0 2px 5px #000}
+.serif-ui .detail-rotation .setting-choice{min-height:60px;padding:6px 24px;font-size:32px;line-height:42px}
+.serif-ui .detail-frame .section-brightness .setting-choice{font-size:21px;padding:2px;min-width:0}
+
+/* Gallery mat and museum label. Preserve the complete image at every inset. */
+.serif-ui.exhibition{--gallery-mat:#fff}
+.serif-ui.exhibition.border-sand{--gallery-mat:#bdaa92}
+.serif-ui.exhibition.border-charcoal{--gallery-mat:#242623}
+.serif-ui.exhibition.border-auto{--gallery-mat:var(--poster-ink,#ff4923)}
+.serif-ui.exhibition.border-vermillion{--gallery-mat:#ff4923}
+.serif-ui.exhibition .scene,.serif-ui.exhibition .canvas{background:var(--gallery-mat)}
+.serif-ui.exhibition .photo,.serif-ui.exhibition .museum-photo,.serif-ui.exhibition .sheet-bg{object-fit:cover;background:var(--gallery-mat)}
+.serif-ui.exhibition.frame-slim .photo,.serif-ui.exhibition.frame-slim .museum-photo{top:22px;height:1036px}
+.serif-ui.exhibition.frame-wide .photo,.serif-ui.exhibition.frame-wide .museum-photo{top:40px;height:1000px}
+.serif-ui.exhibition .scene.is-resting .bg>.scrim{opacity:0;background:none;transition:none}
+
+/* Idle gallery mount. When the Serif home rests (clock and controls hidden) the
+   artwork becomes a lit, physically-mounted piece: a soft top light on the art,
+   a recess shadow where the photo sits behind the mat (deepest under the top
+   lip), a beveled mount edge that catches the light on top and shadows below,
+   and a gently shaded mat surface. In the clock view it stays flat and clean.
+   Everything is pure CSS compositing (no pixel sampling) and fades in only on
+   rest, so it never runs on the live animation path. The Lighting preset sets
+   the spotlight strength; Light tone adds warm or cool; Off keeps the flat art
+   even at rest. Each preset is a literal rule (no var() inside gradients) so it
+   repaints reliably on the TV's older engine. */
+.serif-ui.exhibition .bg .spot-dark,.serif-ui.exhibition .bg .spot-hot,.serif-ui.exhibition .bg .spot-beam,.serif-ui.exhibition .bg .spot-tone,.serif-ui.exhibition .bg .spot-recess{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;opacity:0;transition:opacity 850ms ease-out}
+.serif-ui.exhibition .bg .spot-dark{mix-blend-mode:multiply}
+.serif-ui.exhibition .bg .spot-hot,.serif-ui.exhibition .bg .spot-beam,.serif-ui.exhibition .bg .spot-tone{mix-blend-mode:screen}
+/* Recess: a soft dark frame hugging the inside edge of the window, strongest at
+   the top where the mat lip shadows the picture — this sells the depth. */
+.serif-ui.exhibition .bg .spot-recess{background:linear-gradient(180deg,rgba(0,0,0,.66) 0,rgba(0,0,0,.30) 40px,rgba(0,0,0,0) 170px),linear-gradient(0deg,rgba(0,0,0,.28) 0,rgba(0,0,0,0) 110px),linear-gradient(90deg,rgba(0,0,0,.40) 0,rgba(0,0,0,.12) 20px,rgba(0,0,0,0) 120px),linear-gradient(270deg,rgba(0,0,0,.40) 0,rgba(0,0,0,.12) 20px,rgba(0,0,0,0) 120px)}
+/* Light on the art itself: spot-dark gives a gentle top-down fall (lit above,
+   a touch shaded below), spot-hot lifts the centre of the pool. The strong
+   pool-vs-surround contrast comes from the idle vignette below, so these stay
+   light to avoid muddiness. Strength per preset. */
+.serif-ui.exhibition.light-soft .bg .spot-dark{background:radial-gradient(ellipse 120% 128% at 50% 30%,#ffffff 0%,#ffffff 58%,#ececec 82%,#d4d4d4 100%)}
+.serif-ui.exhibition.light-soft .bg .spot-hot{background:radial-gradient(ellipse 70% 56% at 50% 32%,rgba(255,255,255,.22),rgba(255,255,255,0) 70%)}
+.serif-ui.exhibition.light-gallery .bg .spot-dark{background:radial-gradient(ellipse 116% 124% at 50% 29%,#ffffff 0%,#ffffff 50%,#e4e4e4 80%,#c2c2c2 100%)}
+.serif-ui.exhibition.light-gallery .bg .spot-hot{background:radial-gradient(ellipse 64% 52% at 50% 32%,rgba(255,255,255,.32),rgba(255,255,255,0) 70%)}
+.serif-ui.exhibition.light-dramatic .bg .spot-dark{background:radial-gradient(ellipse 110% 118% at 50% 28%,#ffffff 0%,#ffffff 44%,#dadada 76%,#ababab 100%)}
+.serif-ui.exhibition.light-dramatic .bg .spot-hot{background:radial-gradient(ellipse 58% 48% at 50% 32%,rgba(255,255,255,.44),rgba(255,255,255,0) 70%)}
+/* Beam: a soft shaft of light from the lamp above, funnelling down over the art.
+   A radial shaft (no clip-path) so every edge is feathered — no hard lines. */
+.serif-ui.exhibition.light-soft .bg .spot-beam{background:radial-gradient(ellipse 50% 116% at 50% 0%,rgba(255,255,255,.20) 0%,rgba(255,255,255,.08) 40%,rgba(255,255,255,0) 74%)}
+.serif-ui.exhibition.light-gallery .bg .spot-beam{background:radial-gradient(ellipse 46% 116% at 50% 0%,rgba(255,255,255,.28) 0%,rgba(255,255,255,.11) 40%,rgba(255,255,255,0) 74%)}
+.serif-ui.exhibition.light-dramatic .bg .spot-beam{background:radial-gradient(ellipse 42% 116% at 50% 0%,rgba(255,255,255,.38) 0%,rgba(255,255,255,.15) 38%,rgba(255,255,255,0) 72%)}
+/* Light tone: a warm (tungsten) or cool wash over the lit area. Neutral shows none. */
+.serif-ui.exhibition.warmth-warm .bg .spot-tone{background:radial-gradient(ellipse 72% 64% at 50% 20%,rgba(255,190,110,.26) 0%,rgba(255,172,92,.09) 52%,rgba(0,0,0,0) 74%)}
+.serif-ui.exhibition.warmth-cool .bg .spot-tone{background:radial-gradient(ellipse 72% 64% at 50% 20%,rgba(166,204,255,.22) 0%,rgba(150,190,255,.07) 52%,rgba(0,0,0,0) 74%)}
+/* Mat surface — the inset band reads as a lit surface: shaded at the foot and
+   corners, away from the top light. Sits behind the window so only the band shows. */
+.serif-ui.exhibition .scene>.mat-light{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;opacity:0;mix-blend-mode:multiply;transition:opacity 850ms ease-out;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.05) 62%,rgba(0,0,0,.12) 84%,rgba(0,0,0,.22) 100%),radial-gradient(150% 100% at 50% -8%,rgba(0,0,0,0) 48%,rgba(0,0,0,.10) 78%,rgba(0,0,0,.2) 100%)}
+.serif-ui.exhibition.frame-off .scene>.mat-light{display:none}
+/* Cut edge of the mat opening. The artwork is the bottom layer and the mat sits
+   on top of it, so the mount casts NO shadow onto the white — all the shadow
+   falls inside the opening, onto the recessed photo (see .spot-recess). Here we
+   add only a thin dark line right at the cut, so the mat reads as a clean lip. */
+.serif-ui.exhibition .aperture{transition:box-shadow 850ms ease-out}
+/* Turn the whole lit mount on only at rest (and the Settings idle preview), and
+   only when a Lighting preset is chosen. */
+.serif-ui.exhibition:not(.light-off) .scene.is-resting .bg .spot-dark,.serif-ui.exhibition:not(.light-off) .scene.is-resting .bg .spot-hot,.serif-ui.exhibition:not(.light-off) .scene.is-resting .bg .spot-beam,.serif-ui.exhibition:not(.light-off) .scene.is-resting .bg .spot-recess,.serif-ui.exhibition:not(.light-off) .scene.idle-preview .bg .spot-dark,.serif-ui.exhibition:not(.light-off) .scene.idle-preview .bg .spot-hot,.serif-ui.exhibition:not(.light-off) .scene.idle-preview .bg .spot-beam,.serif-ui.exhibition:not(.light-off) .scene.idle-preview .bg .spot-recess{opacity:1}
+.serif-ui.exhibition.warmth-warm:not(.light-off) .scene.is-resting .bg .spot-tone,.serif-ui.exhibition.warmth-cool:not(.light-off) .scene.is-resting .bg .spot-tone,.serif-ui.exhibition.warmth-warm:not(.light-off) .scene.idle-preview .bg .spot-tone,.serif-ui.exhibition.warmth-cool:not(.light-off) .scene.idle-preview .bg .spot-tone{opacity:1}
+.serif-ui.exhibition:not(.light-off):not(.frame-off) .scene.is-resting>.mat-light,.serif-ui.exhibition:not(.light-off):not(.frame-off) .scene.idle-preview>.mat-light{opacity:1}
+.serif-ui.exhibition:not(.light-off):not(.frame-off) .scene.is-resting .aperture,.serif-ui.exhibition:not(.light-off):not(.frame-off) .scene.idle-preview .aperture{box-shadow:0 0 0 1px rgba(0,0,0,.34)}
+/* Gallery spotlight. At rest the idle dim (the full-screen ::after veil) becomes
+   a pool of light instead of a flat grey: a bright elliptical centre over the
+   art falling to a dark surround, so the artwork reads as spotlit against a dim
+   room. The veil keeps opacity:var(--idle-dim), so the whole effect still scales
+   with the idle-brightness setting — lower brightness = darker room and a more
+   dramatic pool. The preset sets the pool's size and drop-off. Off and non-lit
+   idle keep the flat veil. */
+.serif-ui.exhibition.light-soft .scene.is-resting::after,.serif-ui.exhibition.light-soft .scene.idle-preview::after{background:radial-gradient(ellipse 96% 108% at 50% 40%,rgba(0,0,0,.30) 0%,rgba(0,0,0,.42) 50%,rgba(0,0,0,.66) 84%,#000 100%)}
+.serif-ui.exhibition.light-gallery .scene.is-resting::after,.serif-ui.exhibition.light-gallery .scene.idle-preview::after{background:radial-gradient(ellipse 82% 94% at 50% 39%,rgba(0,0,0,.34) 0%,rgba(0,0,0,.50) 46%,rgba(0,0,0,.76) 80%,#000 100%)}
+.serif-ui.exhibition.light-dramatic .scene.is-resting::after,.serif-ui.exhibition.light-dramatic .scene.idle-preview::after{background:radial-gradient(ellipse 66% 82% at 50% 38%,rgba(0,0,0,.40) 0%,rgba(0,0,0,.58) 42%,rgba(0,0,0,.86) 74%,#000 100%)}
+.serif-ui.exhibition .scene.is-resting .home .caption{width:620px;height:auto;bottom:48px;left:48px}
+.serif-ui.exhibition .scene.is-resting .work-label{position:relative;left:0;right:auto;bottom:auto;display:inline-block;max-width:620px;background:none;color:var(--idle-credit,#595959);text-shadow:none;padding:0;font-size:21px;line-height:1.45;letter-spacing:0}
+.serif-ui.exhibition .scene.is-resting .work-label span{font-size:15px;letter-spacing:1.2px}
+.serif-ui.exhibition .scene.is-resting .work-label strong{font-size:28px;letter-spacing:-.5px;margin:7px 0 3px}
+.serif-ui.exhibition .scene.is-resting .work-label>*{white-space:normal;overflow:visible}
+.serif-ui .detail-frame .section-border .setting-choice{font-size:22px;padding:6px}

@@ -8,7 +8,9 @@ Start with Node.js 22.13+ (22 LTS), or 24+, and Python 3.10+, then `pnpm install
 
 `pnpm dev:public` serves the same interface using only the bundled public fonts, even when paid Pangram files exist locally. For a contributor's fresh clone, use the README and `docs/for-agents.md`; the signing/device setup below describes the reference machine and needs adaptation for another owner.
 
-All UI assets, public fonts and the 30 wallpapers are bundled. This private build also includes the three locally installed Pangram families through an ignored build overlay; their binaries are not in the public source tree. Glass materials and blurred panel backgrounds are rendered ahead of time; see app/assets/wallpapers/README.md.
+For the optional Serif browser preview, run `pnpm dev:public` and open [the Serif preset](http://127.0.0.1:4795/home/?preview=serif). It starts with Museums · 5 min, Horizon, Manrope and icon controls. The large clock and compact favourites overlay full-screen art. With Pillow installed for Python 3, the public preview server fetches public-domain works from The Met, Cleveland Museum of Art, the Art Institute of Chicago, SMK (National Gallery of Denmark) and the Wellcome Collection. The server keeps the five latest images and recent IDs in ignored `.local/museum/`. The preview shows a bundled work while waiting or when offline. Online requests are disabled on ephemeral test servers and outside the public-font server. The widget can rotate bundled art offline. Changes stay in `cleanframe.preview.serif.v1` on that origin. Remove the query string to return to the normal preview. Run `node scripts/check-serif.mjs` to test navigation and preference isolation and capture both viewport sizes in `.local/qa/`.
+
+All UI assets, public fonts and the 34 wallpapers are bundled. This private build also includes the three locally installed Pangram families through an ignored build overlay; their binaries are not in the public source tree. Glass materials and blurred panel backgrounds are rendered ahead of time; see app/assets/wallpapers/README.md.
 
 ## Runtime map and compatibility
 
@@ -46,6 +48,10 @@ Leave `password_file` as `null` or omit it to use the SDK's saved password acces
 With no `.local/signing.json`, the original maintainer defaults remain: `.local/tizen-sdk`, profile `FrameHome`, the source manifest identity, and the existing private password file if present. Its permissions must satisfy the same checks. The SDK must already be configured; automatic SDK/profile repair has been removed. Actual signing with an owner's certificates requires a separate local check; offline tests use a fake SDK.
 
 The initial custom XML-signature implementation was rejected by the TV. Use the official SDK packager for future builds; the installed test was signed with Tizen CLI 2.5.25.
+
+### Public-collection API keys
+
+Keyless sources (The Met, Cleveland, Art Institute of Chicago, SMK and Wellcome Collection) need no setup. Keyed sources are optional: copy `sources.example.json` to `.local/sources.json` and paste the free keys it lists (Harvard, Smithsonian via api.data.gov, Europeana). `packaging` injects the keys from `.local/sources.json` into the widget as a generated `assets/api-keys.js` (never stored in `app/`), and the public export (`pnpm export:public`, `include_private=False`) ships an empty `window.CLEANFRAME_KEYS`, so no key reaches a public download. A source whose key is absent or empty is skipped at runtime with no error. Museum keys are query-string tokens, not secrets like signing passwords, but they still stay in ignored `.local/`.
 
 ## Owner setup notes
 
@@ -94,3 +100,5 @@ DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 DOTNET_CLI_HOM
 ```
 
 The helper's output is not packaged inside the web app. Keep the original values, compiler, runtime output and all device diagnostics ignored.
+
+The Serif preset also activates on a local file URL with the Tizen API available. The packaged app requests art directly from the museums, with bundled works as fallback. It preloads one work, excludes the last 200 displayed museum IDs and uses the current fallback palette. The packaged-path test in `scripts/check-serif.mjs` simulates museum downtime and recovery without contacting a TV. Only the browser preview uses the Mac service. Check all shortcut IDs against the target TV before installation, particularly Plex and Spotify. The Serif gallery defaults to edge-to-edge artwork.
