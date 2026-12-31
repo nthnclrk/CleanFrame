@@ -23,9 +23,9 @@
     { id: 'applemusic', name: 'Apple Music', mark: true, appId: 'org.tizen.apple.apple-music' }
   ];
   PRIMARY_APPS.push({ id: 'espn', name: 'ESPN', mark: true, appId: 'XtU8fQk2gN.ESPN' }, { id: 'livetv', name: 'Live TV', mark: true, appId: 'org.tizen.tv-viewer', source: true },
-    { id: 'browser', name: 'Browser', mark: true, appId: 'org.tizen.browser' }, { id: 'hdmi1', name: 'HDMI 1', mark: true, brand: 'hdmi4', appId: 'org.tizen.tv-viewer', source: true, port: 1 },
-    { id: 'hdmi2', name: 'HDMI 2', mark: true, brand: 'hdmi4', appId: 'org.tizen.tv-viewer', source: true, port: 2 },
-    { id: 'hdmi3', name: 'HDMI 3', mark: true, brand: 'hdmi4', appId: 'org.tizen.tv-viewer', source: true, port: 3 },
+    { id: 'browser', name: 'Browser', mark: true, appId: 'org.tizen.browser' }, { id: 'hdmi1', name: 'HDMI 1', mark: true, appId: 'org.tizen.tv-viewer', source: true, port: 1 },
+    { id: 'hdmi2', name: 'HDMI 2', mark: true, appId: 'org.tizen.tv-viewer', source: true, port: 2 },
+    { id: 'hdmi3', name: 'HDMI 3', mark: true, appId: 'org.tizen.tv-viewer', source: true, port: 3 },
     { id: 'hdmi4', name: 'HDMI 4', mark: true, appId: 'org.tizen.tv-viewer', source: true, port: 4 });
   var SOURCES = ['livetv', 'hdmi1', 'hdmi2', 'hdmi3', 'hdmi4'];
   var DEFAULT_HOME = ['livetv', 'youtube', 'netflix', 'espn', 'primevideo', 'browser', 'hdmi4'];
