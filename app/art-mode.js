@@ -7,7 +7,7 @@
   // filmed side-by-sides. Colour temperature −5..+5 blends between the two ends.
   var COOL = { brightness: 0.41, contrast: 0.86, saturate: 0.50, tint: [246, 238, 222], gamma: [1, 1.02, 1.15] };
   var WARM = { brightness: 0.41, contrast: 0.86, saturate: 0.48, tint: [250, 212, 160], gamma: [1, 1.03, 1.19] };
-  var look = null;
+  var look = null, appearance = { brightness: '100', color: 'calibrated' };
   var current = null, loaded = false, readers = [], loading = false, refreshing = false, epoch = 0, saves = 0, promoted = 0, requests = [];
   // Files an unfinished save still needs (its temp file and its photo), by name; tidy keeps them.
   var copyNo = 0, busy = {};
@@ -62,10 +62,27 @@
     return { filter: 'brightness(' + round(mix(COOL.brightness, WARM.brightness, t) * lv.lift, 3) + ') contrast(' + round(lv.contrast, 3) + ') saturate(' + round(mix(COOL.saturate, WARM.saturate, t) + lv.saturate, 3) + ') url(#artCurve)',
       tint: 'rgb(' + tint.join(',') + ')', veil: 'rgb(' + tint.map(function (v) { return Math.round(v * 0.72); }).join(',') + ')', gamma: [0, 1, 2].map(function (i) { return round(mix(COOL.gamma[i], WARM.gamma[i], t), 3); }) };
   }
+  // Brightness is relative to the selected color profile. Original never uses a color curve or tint.
+  function appearanceStyle(l, brightness, color) {
+    var amount = ['25', '50', '75', '100'].indexOf(brightness) >= 0 ? Number(brightness) / 100 : 0.5;
+    var st;
+    if (color === 'calibrated') {
+      st = lookStyle(l);
+      if (amount !== 1) st.filter += ' brightness(' + amount + ')';
+      return st;
+    }
+    return { filter: 'brightness(' + amount + ')', tint: 'rgb(255,255,255)',
+      veil: 'rgb(184,184,184)', gamma: [1, 1, 1] };
+  }
+  function setAppearance(brightness, color) {
+    if (appearance.brightness === brightness && appearance.color === color) return;
+    appearance = { brightness: brightness, color: color };
+    applyLook(look);
+  }
   // A static filter on the background image only: no per-frame work on remote movement.
   function applyLook(l) {
     if (typeof document.getElementById !== 'function' || !document.head) return;
-    var st = lookStyle(l), el = document.getElementById('artLook'), funcs = ['artCurveR', 'artCurveG', 'artCurveB'];
+    var st = appearanceStyle(l, appearance.brightness, appearance.color), el = document.getElementById('artLook'), funcs = ['artCurveR', 'artCurveG', 'artCurveB'];
     if (!el) { el = document.createElement('style'); el.id = 'artLook'; document.head.appendChild(el); }
     // The frosted sheet uses the same look, a touch darker for legible text.
     // A preview is a 480x270 copy stretched to the screen: softened (and scaled past the blur's dark edge) so
@@ -365,7 +382,7 @@
   window.FrameArt = { load: load, refresh: refresh, watch: watch, cancel: cancel, current: function () { return current; }, preview: preview,
     savePreview: function (revision, src) { try { localStorage.setItem(PREVIEW_KEY, JSON.stringify({ revision: revision, src: src })); } catch (e) { /* Preview is optional. */ } },
     status: function () { return { available: !!current, refreshing: refreshing, error: error }; },
-    lookFor: lookStyle,
+    lookFor: lookStyle, appearanceFor: appearanceStyle, setAppearance: setAppearance,
     bridge: function () { return 'http://' + host() + ':' + port(); }, authorize: authorize,
     // Bound blob lifetimes once a new atomic bundle replaces every previous image.
     retain: function (url) { retainedURL = url; urls = urls.filter(function (item) { if (item === url || current && item === current.url) return true; window.URL.revokeObjectURL(item); return false; }); }

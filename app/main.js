@@ -34,8 +34,8 @@
   var QA = window.ShoreQA = {};
   /* One system typeface (FONT_STACK). Width measurements are cached. */
   var widthCache = {};
-  var LOOK_VALUES = { source: ['art'], bg: ['photo'], layout: ['list'], apps: ['icons', 'both', 'text'], controls: ['icons', 'both', 'text'], focus: ['type', 'glass'], inputs: ['connected', 'always'], clock: ['off', 'time', 'weather'] };
-  var VALUE_NAMES = { type: 'Text', glass: 'Glass', icons: 'Icons', both: 'Icons and text', text: 'Text', connected: 'When connected', always: 'Always', off: 'Off', time: 'Clock', weather: 'With weather' };
+  var LOOK_VALUES = { source: ['art'], bg: ['photo'], layout: ['list'], apps: ['icons', 'both', 'text'], controls: ['icons', 'both', 'text'], focus: ['type', 'glass'], inputs: ['connected', 'always'], clock: ['off', 'time', 'weather'], artBrightness: ['25', '50', '75', '100'], artContrast: ['off', 'soft', 'strong'], artColor: ['original', 'calibrated'] };
+  var VALUE_NAMES = { type: 'Text', glass: 'Glass', icons: 'Icons', both: 'Icons and text', text: 'Text', connected: 'When connected', always: 'Always', off: 'Off', time: 'Clock', weather: 'With weather', '25': '25%', '50': '50%', '75': '75%', '100': '100%', soft: 'Soft', strong: 'Strong', original: 'Original', calibrated: 'Calibrated' };
   var UTIL = { lights: ['Lights', 'lights'], cameras: ['Cameras', 'cameras'], apps: ['Apps', 'apps'], settings: ['Settings', 'settings'] };
   /* Optional owner controls, configured on the TV (never in public source):
      cleanframe.controls.v1 = { lights: true, go2rtc: 'http://192.168.x.y:1984', cameras: [{ name, src, full, ratio }] }.
@@ -96,7 +96,7 @@
     for (var i = 0; i < list.length; i++) if (list[i].toLowerCase() === v) return list[i];
     return fallback;
   }
-  function lookOf(c) { return { source: c.source, bg: c.bg, layout: c.layout, apps: c.apps, controls: c.controls, focus: c.focus, inputs: c.inputs, clock: c.clock }; }
+  function lookOf(c) { return { source: c.source, bg: c.bg, layout: c.layout, apps: c.apps, controls: c.controls, focus: c.focus, inputs: c.inputs, clock: c.clock, artBrightness: c.artBrightness, artContrast: c.artContrast, artColor: c.artColor }; }
 
   /* ---------- Helpers ---------- */
   function app(id) { for (var i = 0; i < APPS.length; i++) if (APPS[i].id === id) return APPS[i]; return null; }
@@ -274,6 +274,7 @@
       bg: 'photo', layout: 'list',
       apps: pick(modern.apps, LOOK_VALUES.apps, legacyList ? 'text' : 'both'), controls: pick(modern.controls, LOOK_VALUES.controls, 'both'),
       focus: pick(modern.focus, LOOK_VALUES.focus, legacyList ? 'type' : 'glass'), inputs: pick(modern.inputs, LOOK_VALUES.inputs, 'connected'), clock: weatherClock(pick(modern.clock, LOOK_VALUES.clock, 'time')),
+      artBrightness: pick(modern.artBrightness, LOOK_VALUES.artBrightness, '100'), artContrast: pick(modern.artContrast, LOOK_VALUES.artContrast, 'off'), artColor: pick(modern.artColor, LOOK_VALUES.artColor, 'calibrated'),
       home: h, recent: recent, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0]
     };
   }
@@ -452,8 +453,14 @@
   var CAMERAS = window.FrameCameras.create({ cameras: CONTROLS.cameras, go2rtc: CONTROLS.go2rtc, top: top, push: push, pop: pop, render: render, view: function () { return sheetView; } });
   function openSettings() { push({ id: 'settings', f: { id: S.settingsFocus } }); }
   function openAppearance(group) {
-    // Visual is the only group: focus starts on the remembered row or the current Focus choice.
-    var action = S.detailFocus[group] || 'choice.focus.' + S.c.focus;
+    var axis = group === 'artwork' ? 'artBrightness' : 'focus';
+    var action = S.detailFocus[group] || 'choice.' + axis + '.' + S.c[axis];
+    // Remember the row, not an unconfirmed artwork preview.
+    if (group === 'artwork') {
+      axis = action.split('.')[1];
+      if (['artBrightness', 'artContrast', 'artColor'].indexOf(axis) < 0) axis = 'artBrightness';
+      action = 'choice.' + axis + '.' + S.c[axis];
+    }
     push({ id: 'appearance', group: group, f: { action: action } });
   }
   function openMessage(key) { push({ id: 'message', msg: key, f: { b: 0 } }); }
@@ -652,6 +659,7 @@
     var n = S.c.home.length;
     return [{ id: 'editor', label: 'Apps on Home', value: n + (n === 1 ? ' app' : ' apps') },
       { id: 'visual', label: 'Visual', value: VALUE_NAMES[S.c.focus] + ' focus' },
+      { id: 'artwork', label: 'Artwork', value: VALUE_NAMES[S.c.artBrightness] + ' brightness · ' + VALUE_NAMES[S.c.artColor] + ' color' },
       { id: 'samsung', label: 'Samsung Home', value: 'Leave CleanFrame for Samsung’s Home screen', button: true }];
   }
   function settingsIds() { return settingsRows().map(function (r) { return r.id; }); }
@@ -673,12 +681,17 @@
     else if (id === 'samsung') perform('Samsung Home', FrameDevice.home);
     else openAppearance(id);
   }
-  var DETAIL_NAMES = { visual: 'Visual' };
+  var DETAIL_NAMES = { visual: 'Visual', artwork: 'Artwork' };
   function choice(axis, value) {
     return { action: 'choice.' + axis + '.' + value, axis: axis, value: value, label: value === 'both' ? 'Both' : VALUE_NAMES[value] };
   }
   function detailSections() {
     function options(axis, values) { return values.map(function (value) { return choice(axis, value); }); }
+    if (top().group === 'artwork') return [
+      { id: 'artBrightness', title: 'Brightness', items: options('artBrightness', LOOK_VALUES.artBrightness) },
+      { id: 'artContrast', title: 'Menu contrast', items: options('artContrast', LOOK_VALUES.artContrast) },
+      { id: 'artColor', title: 'Color', items: options('artColor', LOOK_VALUES.artColor) }
+    ];
     return [
       { id: 'focus', title: 'Focus', items: options('focus', ['glass', 'type']) },
       { id: 'apps', title: 'App display', items: options('apps', ['text', 'icons', 'both']) },
@@ -718,7 +731,7 @@
   V.appearance = {
     norm: function (t) {
       var rows = detailRows(), exists = false, applied = null;
-      var axis = { visual: 'focus' }[t.group];
+      var axis = { visual: 'focus', artwork: 'artBrightness' }[t.group];
       rows.forEach(function (items) { items.forEach(function (item) {
         if (item.action === t.f.action) exists = true;
         if (item.axis === axis && item.value === S.c[axis]) applied = item;
@@ -767,6 +780,15 @@
   function press(k) {
     norm();
     var t = top();
+    if (isSettingsDetail(t) && !appearanceEl.hidden && !S.pending && !S.lookError && !S.err &&
+        /^(left|right|up|down)$/.test(k)) {
+      V.appearance.key(t, k);
+      if (renderAppearanceFocus(t)) {
+        if (t.group === 'artwork') queueArtworkPreview(t);
+        return;
+      }
+      norm(); render(); return;
+    }
     if (k === 'back') FrameDevice.cancelSource();
     V[t.id].key(t, k);
     norm();
@@ -786,9 +808,36 @@
   var IMG = { photo: $('photo'), bg: $('sheetBg') };
   var sheetKey = '', slotEls = {};
 
+  var artworkPreviewTimer = null;
+  function artworkPreviewValues(t) {
+    var art = { artBrightness: S.c.artBrightness, artContrast: S.c.artContrast, artColor: S.c.artColor }, item;
+    // Focus previews a single option; the existing OK action is what saves it.
+    if (isSettingsDetail(t) && t.group === 'artwork' && !S.lookError) {
+      V.appearance.norm(t);
+      item = detailLocation(t).item;
+      if (item.axis && Object.prototype.hasOwnProperty.call(art, item.axis)) art[item.axis] = item.value;
+    }
+    return art;
+  }
+  function queueArtworkPreview(t) {
+    clearTimeout(artworkPreviewTimer);
+    // Paint focus immediately; coalesce expensive image filters when navigating rapidly.
+    artworkPreviewTimer = setTimeout(function () {
+      artworkPreviewTimer = null;
+      if (top() !== t || document.hidden || S.lookError) return;
+      var art = artworkPreviewValues(t), cls = 'art-contrast-' + art.artContrast;
+      window.FrameArt.setAppearance(art.artBrightness, art.artColor);
+      if (!stage.classList.contains(cls)) {
+        stage.className = stage.className.replace(/\bart-contrast-(?:off|soft|strong)\b/, cls);
+      }
+    }, 120);
+  }
   function render() {
-    var t = top(), sheet = !!V[t.id].sheet;
-    stage.className = 'stage bg-photo source-art l-list f-' + S.c.focus + ' a-' + S.c.apps + ' u-' + S.c.controls + ' at-' + t.id + (sheet ? ' is-sheet' : '') + (S.reflow ? ' is-reflow' : '') + (S.rapid ? ' is-rapid' : '');
+    var t = top(), sheet = !!V[t.id].sheet, art;
+    clearTimeout(artworkPreviewTimer); artworkPreviewTimer = null;
+    art = artworkPreviewValues(t);
+    window.FrameArt.setAppearance(art.artBrightness, art.artColor);
+    stage.className = 'stage bg-photo source-art l-list f-' + S.c.focus + ' a-' + S.c.apps + ' u-' + S.c.controls + ' art-contrast-' + art.artContrast + ' at-' + t.id + (sheet ? ' is-sheet' : '') + (S.reflow ? ' is-reflow' : '') + (S.rapid ? ' is-rapid' : '');
     if (!sheet) renderHome(t);
     renderSheet(t, sheet);
     renderAppearance(t);
@@ -1006,6 +1055,16 @@
     }
     FILLS[t.id](t, slotEls);
   }
+  function renderAppearanceFocus(t) {
+    var next = appearanceEl.querySelector('.setting-choice[data-action="' + t.f.action + '"]');
+    var old = appearanceEl.querySelector('.setting-choice.is-focus');
+    if (!next) return false;
+    if (old !== next) {
+      if (old) old.classList.remove('is-focus');
+      next.classList.add('is-focus');
+    }
+    return true;
+  }
   function renderAppearance(t) {
     appearanceEl.hidden = !isSettingsDetail(t);
     if (appearanceEl.hidden) { appearanceEl.removeAttribute('aria-modal'); return; }
@@ -1018,7 +1077,7 @@
     function command(item, inner, cls) {
       var applied = item.axis && S.c[item.axis] === item.value;
       var loading = !!(item.axis && S.pending && !S.pending.background && S.pending.target[item.axis] === item.value && S.pending.row === item.axis);
-      return '<button type="button" tabindex="-1" class="setting-choice' + (cls ? ' ' + cls : '') + (t.f.action === item.action ? ' is-focus' : '') + (applied ? ' is-applied' : '') + (loading ? ' is-loading' : '') + '"'
+      return '<button type="button" tabindex="-1" class="setting-choice' + (cls ? ' ' + cls : '') + (applied ? ' is-applied' : '') + (loading ? ' is-loading' : '') + '"'
         + (item.axis ? ' role="radio" aria-checked="' + !!applied + '"' : '') + ' aria-label="' + esc(item.axis && item.value === 'both' ? 'Icons and text' : item.label) + '" aria-busy="' + loading + '"'
         + ' data-z="detail" data-i="0" data-id="' + item.action + '" data-action="' + item.action + '">' + inner
         + (item.axis ? '<span class="setting-tick" aria-hidden="true">' + (applied ? icon('check') : '') + '</span>' : '') + '</button>';
@@ -1038,6 +1097,7 @@
         + command({ action: 'settings.retry', label: 'Try again' }, '<span>Try again</span>', 'setting-retry');
     }
     setHTML(appearanceStatus, status);
+    renderAppearanceFocus(t);
   }
   /* Keep the retry or membership state on the focused control. The stage-level line
      shares its position without changing the control's identity or key behaviour. */

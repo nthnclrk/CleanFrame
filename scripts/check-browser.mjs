@@ -371,7 +371,7 @@ try {
         return elements.map(e => ({ action: e.dataset.action, gap: e.querySelector('.ico') ? (e.querySelector('.ico').getBoundingClientRect().left - e.querySelector('.settings-group-copy').getBoundingClientRect().right) / scale : null }));
       });
       // Apps on Home and Visual open views and carry a chevron; Samsung Home is a direct action without one.
-      check('Settings group arrows stay separate from their copy at ' + width, groups.length === 3
+      check('Settings group arrows stay separate from their copy at ' + width, groups.length === 4
         && groups.filter(g => g.action !== 'settings.group.samsung').every(g => g.gap !== null && g.gap >= 31.5)
         && groups.find(g => g.action === 'settings.group.samsung')?.gap === null, groups);
 
@@ -571,15 +571,16 @@ try {
     await page(); await scene('settings');
     const overview = await current.evaluate(() => [...document.querySelectorAll('.settings-group')].filter(e => e.getClientRects().length).map(e => ({
       action: e.getAttribute('data-action'), name: e.querySelector('.settings-group-name').textContent, value: e.querySelector('.settings-group-value').textContent, chevron: !!e.querySelector('.ico') })));
-    check('Overview shows Apps on Home, Visual and Samsung Home in order', same(overview.map(r => [r.action, r.name]),
-      [['settings.editor', 'Apps on Home'], ['settings.group.visual', 'Visual'], ['settings.group.samsung', 'Samsung Home']]), overview);
+    check('Overview shows Apps on Home, Visual, Artwork and Samsung Home in order', same(overview.map(r => [r.action, r.name]),
+      [['settings.editor', 'Apps on Home'], ['settings.group.visual', 'Visual'], ['settings.group.artwork', 'Artwork'], ['settings.group.samsung', 'Samsung Home']]), overview);
     check('Overview has no retired Background, Typography, Focus, TV settings or Inputs rows',
       !(await call('actions')).some(a => /settings\.group\.(background|typography|focus|inputs)|samsung\.(settings|inputs)/.test(a)) && !overview.some(r => /Background|Typography|TV settings|Inputs/.test(r.name)), await call('actions'));
-    check('Only views carry a chevron; Samsung Home is a direct action', same(overview.map(r => r.chevron), [true, true, false]), overview);
+    check('Only views carry a chevron; Samsung Home is a direct action', same(overview.map(r => r.chevron), [true, true, true, false]), overview);
     check('Overview opens with Apps on Home focused', (await state()).focusAction === 'settings.editor');
     await nav('down'); check('Down reaches Visual', (await state()).focusAction === 'settings.group.visual');
+    await nav('down'); check('Down reaches Artwork', (await state()).focusAction === 'settings.group.artwork');
     await nav('down'); check('Down reaches Samsung Home without launching it', (await state()).focusAction === 'settings.group.samsung' && (await current.evaluate(() => __tv.calls.length)) === 0);
-    await nav('up', 'up'); check('Up returns to Apps on Home', (await state()).focusAction === 'settings.editor');
+    await nav('up', 'up', 'up'); check('Up returns to Apps on Home', (await state()).focusAction === 'settings.editor');
     const sections = { focus: ['glass', 'type'], apps: ['text', 'icons', 'both'], controls: ['text', 'icons', 'both'], inputs: ['connected', 'always'] };
     await group('visual');
     check('Visual opens the appearance view titled Visual', (await state()).view === 'appearance' && (await current.locator('#appearanceTitle').innerText()).trim() === 'Visual');
@@ -599,10 +600,39 @@ try {
     await nav('back');
     check('Visual Back restores overview category focus', (await state()).view === 'settings' && (await state()).focusAction === 'settings.group.visual', await call('where'));
   });
+  await run('Artwork navigation keeps controls mounted and delays only the preview', async () => {
+    await page();
+    const defaults = (await state()).committed;
+    check('Existing preferences retain the calibrated appearance by default', defaults.artBrightness === '100' && defaults.artColor === 'calibrated' && defaults.artContrast === 'off');
+    await look({ artBrightness: '50', artColor: 'original', artContrast: 'soft' });
+    await group('artwork');
+    check('Artwork opens on its applied brightness', (await state()).focusAction === 'choice.artBrightness.50');
+    const before = await state();
+    check('Artwork arrows only change focus classes, without replacing controls or filtering the photo synchronously', await current.evaluate(() => {
+      const root = document.getElementById('appearance');
+      const buttons = Array.from(root.querySelectorAll('.setting-choice'));
+      const style = document.getElementById('artLook');
+      const prior = style.textContent;
+      const observer = new MutationObserver(() => {});
+      observer.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+      ShoreQA.nav('right', 'left', 'right');
+      const records = observer.takeRecords();
+      observer.disconnect();
+      return records.length === 6 && records.every(record => record.type === 'attributes' && record.attributeName === 'class') &&
+        buttons.every((button, i) => button === root.querySelectorAll('.setting-choice')[i]) &&
+        style.textContent === prior && root.querySelector('.is-focus').getAttribute('data-action') === 'choice.artBrightness.75';
+    }));
+    await current.waitForFunction(() => document.getElementById('artLook').textContent.includes('brightness(0.75)'));
+    check('Preview settles on the new focus without saving', (await state()).committed.artBrightness === '50' && (await state()).writes === before.writes);
+    await nav('back');
+    check('Back restores the saved appearance', await current.evaluate(() => document.getElementById('artLook').textContent.includes('brightness(0.5)')));
+    await group('artwork'); await nav('right', 'ok'); await ready();
+    check('OK saves the focused brightness', (await state()).committed.artBrightness === '75');
+  });
   await run('Samsung Home is a direct Settings action', async () => {
     await page(); await scene('settings');
     const writes = (await state()).writes;
-    await nav('down', 'down');
+    await nav('down', 'down', 'down');
     check('Focusing Samsung Home does not launch it', (await state()).focusAction === 'settings.group.samsung' && (await current.evaluate(() => __tv.calls.length)) === 0);
     await nav('ok'); await current.waitForFunction(() => __tv.calls.length === 1);
     check('OK on Samsung Home runs FrameDevice.home directly', same(await current.evaluate(() => __tv.calls), [{ method: 'launch', id: 'com.samsung.tv.csfs' }]));
@@ -693,9 +723,9 @@ try {
         const stage = document.getElementById('stage').getBoundingClientRect();
         return [...document.querySelectorAll('.settings-group')].map(e => { const r = e.getBoundingClientRect(); return { action: e.dataset.action, inside: r.x >= stage.x - 1 && r.y >= stage.y - 1 && r.right <= stage.right + 1 && r.bottom <= stage.bottom + 1, fits: e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 }; });
       });
-      check('Settings overview rows fit ' + width + ' without clipping', rows.length === 3 && rows.every(r => r.inside && r.fits) && (await call('where')).focusCount === 1, rows);
+      check('Settings overview rows fit ' + width + ' without clipping', rows.length === 4 && rows.every(r => r.inside && r.fits) && (await call('where')).focusCount === 1, rows);
       await current.screenshot({ path: out + 'settings-overview-' + width + '.jpg', quality: 90 });
-      for (const name of ['visual']) {
+      for (const name of ['visual', 'artwork']) {
         await group(name);
         const geometry = await current.evaluate(() => {
           const stage = document.getElementById('stage').getBoundingClientRect();
@@ -709,7 +739,7 @@ try {
             return { action: e.getAttribute('data-action'), inside: r.x >= stage.x - 1 && r.y >= stage.y - 1 && r.right <= stage.right + 1 && r.bottom <= stage.bottom + 1, fits: e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 && partsFit && noOverlap, width: r.width, height: r.height };
           });
         });
-        check(name + ' choices fit ' + width + ' without clipping', geometry.length > 0 && geometry.some(g => g.action.startsWith('choice.inputs.')) && geometry.every(g => g.inside && g.fits) && (await call('where')).focusCount === 1, geometry);
+        check(name + ' choices fit ' + width + ' without clipping', geometry.length > 0 && geometry.some(g => g.action.startsWith(name === 'artwork' ? 'choice.artBrightness.' : 'choice.inputs.')) && geometry.every(g => g.inside && g.fits) && (await call('where')).focusCount === 1, geometry);
         await current.screenshot({ path: out + 'settings-' + name + '-' + width + '.jpg', quality: 90 });
       }
     }

@@ -276,9 +276,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 .is-horizontal .setting-tick{width:26px;margin-left:0}
 .is-horizontal .setting-tick .ico{width:26px;height:26px}
 /* Visual holds five rows of choices; keep them compact enough to fit the stage. */
-.detail-visual .setting-section+.setting-section{margin-top:20px}
-.detail-visual.appearance .appearance-rows{top:216px}
-.detail-visual .is-horizontal .setting-choice{min-height:68px;padding:8px 18px;font-size:32px;line-height:40px}
+.detail-visual .setting-section+.setting-section,.detail-artwork .setting-section+.setting-section{margin-top:20px}
+.detail-visual.appearance .appearance-rows,.detail-artwork.appearance .appearance-rows{top:216px}
+.detail-visual .is-horizontal .setting-choice,.detail-artwork .is-horizontal .setting-choice{min-height:68px;padding:8px 18px;font-size:32px;line-height:40px}
+.detail-artwork .section-artBrightness .setting-choice{padding:8px 12px;font-size:30px}
+.detail-artwork .section-artBrightness .setting-tick{width:24px}
 .setting-choice.setting-back{min-height:52px;width:auto;padding:8px 16px;border-radius:16px;font-size:28px;line-height:36px;letter-spacing:-.2px;color:var(--mute)}
 .setting-back .ico{width:24px;height:24px}
 .setting-choice.setting-back.is-focus{color:var(--solid-ink)}
@@ -361,6 +363,21 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 .source-art .sheet-bg{visibility:hidden}
 .source-art .sheet-bg.is-frost{visibility:visible}
 .source-art .scene{background:#182026}
+/* Readability support sits behind Home controls, not on the image or settings sheets.
+   Both right-hand corners receive a small fade for the clock and utility buttons. */
+.source-art.art-contrast-soft .home::before,.source-art.art-contrast-strong .home::before{
+  content:"";position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none
+}
+.source-art.art-contrast-soft .home::before{
+  background:linear-gradient(90deg,rgba(0,0,0,.50),rgba(0,0,0,.24) 34%,transparent 72%),
+    radial-gradient(ellipse at 100% 0%,rgba(0,0,0,.34),transparent 36%),
+    radial-gradient(ellipse at 100% 100%,rgba(0,0,0,.42),transparent 38%)
+}
+.source-art.art-contrast-strong .home::before{
+  background:linear-gradient(90deg,rgba(0,0,0,.76),rgba(0,0,0,.46) 34%,transparent 76%),
+    radial-gradient(ellipse at 100% 0%,rgba(0,0,0,.55),transparent 42%),
+    radial-gradient(ellipse at 100% 100%,rgba(0,0,0,.60),transparent 44%)
+}
 
 /* Cameras: tiles keep each stream's own shape; no transitions on size or position. */
 .cams{position:absolute;left:0;top:0;width:1920px;height:1080px}

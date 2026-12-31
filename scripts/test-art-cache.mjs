@@ -214,3 +214,24 @@ test('without a canvas the full-size photo is used and saved as before', async (
   const shown = await h.refresh(); await new Promise(r => setImmediate(r));
   assert.equal(shown.width, 3840); assert.deepEqual([...h.files.get(A + '.jpg')], [...jpeg]);
 });
+
+test('original artwork keeps neutral color at every allowed brightness', () => {
+  const { api } = harness();
+  for (const value of ['25', '50', '75', '100']) {
+    const st = api.appearanceFor({ colorTemperature: 5, brightness: 2 }, value, 'original');
+    assert.equal(st.filter, 'brightness(' + Number(value) / 100 + ')');
+    assert.equal(st.tint, 'rgb(255,255,255)');
+    assert.deepEqual(Array.from(st.gamma), [1, 1, 1]);
+  }
+  assert.equal(api.appearanceFor(null, 'bad', 'unknown').filter, 'brightness(0.5)');
+});
+
+test('calibrated artwork preserves the existing profile and supports relative brightness', () => {
+  const { api } = harness();
+  const look = { colorTemperature: -2, brightness: 5 };
+  const full = api.appearanceFor(look, '100', 'calibrated');
+  assert.deepEqual(full, api.lookFor(look));
+  const half = api.appearanceFor(look, '50', 'calibrated');
+  assert.equal(half.filter, full.filter + ' brightness(0.5)');
+  assert.equal(half.tint, full.tint);
+});
