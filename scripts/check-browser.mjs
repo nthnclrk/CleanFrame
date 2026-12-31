@@ -25,7 +25,7 @@ const ALL_APPS_COUNT = SOURCE_NAMES.length + 12;
 const artFixture = readFileSync(root + 'scripts/fixtures/art-test.jpg');
 const out = root + '.local/qa/';
 mkdirSync(out, { recursive: true });
-const sourceFiles = ['app/main.js', 'app/art-mode.js', 'app/camera-layout.js', 'app/cameras.js', 'app/device.js', 'app/index.html', 'app/style.css', 'app/config.xml', 'app/assets/icons/metrics.js'];
+const sourceFiles = ['app/main.js', 'app/customization.js', 'app/assets/icons/custom/library.js', 'app/art-mode.js', 'app/camera-layout.js', 'app/cameras.js', 'app/device.js', 'app/index.html', 'app/style.css', 'app/config.xml', 'app/assets/icons/metrics.js'];
 const hashes = () => Object.fromEntries(sourceFiles.map(f => [f, createHash('sha256').update(readFileSync(root + f)).digest('hex')]));
 const report = { scope: 'Production UI in Chromium; mock public Tizen API only; no TV contacted.', sourceBefore: hashes(), checks: [], failures: [], pageErrors: [], expectedNetworkFailures: [] };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -371,7 +371,7 @@ try {
         return elements.map(e => ({ action: e.dataset.action, gap: e.querySelector('.ico') ? (e.querySelector('.ico').getBoundingClientRect().left - e.querySelector('.settings-group-copy').getBoundingClientRect().right) / scale : null }));
       });
       // Apps on Home and Visual open views and carry a chevron; Samsung Home is a direct action without one.
-      check('Settings group arrows stay separate from their copy at ' + width, groups.length === 4
+      check('Settings group arrows stay separate from their copy at ' + width, groups.length === 5
         && groups.filter(g => g.action !== 'settings.group.samsung').every(g => g.gap !== null && g.gap >= 31.5)
         && groups.find(g => g.action === 'settings.group.samsung')?.gap === null, groups);
 
@@ -571,16 +571,15 @@ try {
     await page(); await scene('settings');
     const overview = await current.evaluate(() => [...document.querySelectorAll('.settings-group')].filter(e => e.getClientRects().length).map(e => ({
       action: e.getAttribute('data-action'), name: e.querySelector('.settings-group-name').textContent, value: e.querySelector('.settings-group-value').textContent, chevron: !!e.querySelector('.ico') })));
-    check('Overview shows Apps on Home, Visual, Artwork and Samsung Home in order', same(overview.map(r => [r.action, r.name]),
-      [['settings.editor', 'Apps on Home'], ['settings.group.visual', 'Visual'], ['settings.group.artwork', 'Artwork'], ['settings.group.samsung', 'Samsung Home']]), overview);
+    check('Overview shows Apps on Home, Visual, Artwork, Names & icons and Samsung Home in order', same(overview.map(r => [r.action, r.name]),
+      [['settings.editor', 'Apps on Home'], ['settings.group.visual', 'Visual'], ['settings.group.artwork', 'Artwork'], ['settings.group.customize', 'Names & icons'], ['settings.group.samsung', 'Samsung Home']]), overview);
     check('Overview has no retired Background, Typography, Focus, TV settings or Inputs rows',
       !(await call('actions')).some(a => /settings\.group\.(background|typography|focus|inputs)|samsung\.(settings|inputs)/.test(a)) && !overview.some(r => /Background|Typography|TV settings|Inputs/.test(r.name)), await call('actions'));
-    check('Only views carry a chevron; Samsung Home is a direct action', same(overview.map(r => r.chevron), [true, true, true, false]), overview);
+    check('Only views carry a chevron; Samsung Home is a direct action', same(overview.map(r => r.chevron), [true, true, true, true, false]), overview);
     check('Overview opens with Apps on Home focused', (await state()).focusAction === 'settings.editor');
     await nav('down'); check('Down reaches Visual', (await state()).focusAction === 'settings.group.visual');
-    await nav('down'); check('Down reaches Artwork', (await state()).focusAction === 'settings.group.artwork');
-    await nav('down'); check('Down reaches Samsung Home without launching it', (await state()).focusAction === 'settings.group.samsung' && (await current.evaluate(() => __tv.calls.length)) === 0);
-    await nav('up', 'up', 'up'); check('Up returns to Apps on Home', (await state()).focusAction === 'settings.editor');
+    await nav('down', 'down', 'down'); check('Down reaches Samsung Home without launching it', (await state()).focusAction === 'settings.group.samsung' && (await current.evaluate(() => __tv.calls.length)) === 0);
+    await nav('up', 'up', 'up', 'up'); check('Up returns to Apps on Home', (await state()).focusAction === 'settings.editor');
     const sections = { focus: ['glass', 'type'], apps: ['text', 'icons', 'both'], controls: ['text', 'icons', 'both'], inputs: ['connected', 'always'] };
     await group('visual');
     check('Visual opens the appearance view titled Visual', (await state()).view === 'appearance' && (await current.locator('#appearanceTitle').innerText()).trim() === 'Visual');
@@ -629,10 +628,130 @@ try {
     await group('artwork'); await nav('right', 'ok'); await ready();
     check('OK saves the focused brightness', (await state()).committed.artBrightness === '75');
   });
+  await run('Names and icons preserve app and input identities', async () => {
+    await page({ seed: { home: ['hdmi1', 'hdmi2', 'livetv', 'youtube'], inputs: 'always', lastApp: 'hdmi1' } });
+    await scene('home');
+    const marks = await current.evaluate(() => [...document.querySelectorAll('.ph-row[data-action^="home.app.hdmi"] .mark')].map(e => e.dataset.mark));
+    check('Default HDMI marks are correctly numbered', same(marks, ['hdmi1', 'hdmi2']), marks);
+    await scene('settings'); await act('settings.group.customize');
+    await act('customize.app.hdmi1'); await act('customize.name');
+    check('Keyboard opens in lowercase with Clear focused', (await state()).focusAction === 'customize.clear' &&
+      await current.locator('[data-action="customize.caps"]').getAttribute('aria-pressed') === 'false');
+    check('Moving keyboard focus changes classes only, no DOM reconstruction', await current.evaluate(() => {
+      const body = document.querySelector('.custom-view-customizeName');
+      window.__keyboardButtons = [...body.querySelectorAll('button[data-i]')];
+      const observer = new MutationObserver(() => {});
+      observer.observe(body, { subtree: true, childList: true, attributes: true, characterData: true });
+      ShoreQA.nav('down', 'up');
+      const records = observer.takeRecords();
+      observer.disconnect();
+      return records.length === 4 && records.every(record => record.type === 'attributes' && record.attributeName === 'class') &&
+        window.__keyboardButtons.every((button, i) => button === body.querySelectorAll('button[data-i]')[i]);
+    }));
+    await nav('down');
+    check('Clear moves down to 9, then returns', (await state()).focusAction === 'customize.key.57');
+    await nav('up');
+    check('Clear is reachable from the number row', (await state()).focusAction === 'customize.clear');
+    await act('customize.key.99'); await nav('down');
+    check('C moves into Space', (await state()).focusAction === 'customize.space');
+    await nav('up');
+    check('Space remembers the C column', (await state()).focusAction === 'customize.key.99');
+    await act('customize.key.98'); await nav('down', 'up');
+    check('Space also remembers the B column', (await state()).focusAction === 'customize.key.98');
+    check('Letter keys have equal widths and all rows align to the grid', await current.evaluate(() => {
+      const rect = code => document.querySelector('[data-action="customize.key.' + code + '"]').getBoundingClientRect();
+      const bounds = action => document.querySelector('[data-action="customize.' + action + '"]').getBoundingClientRect();
+      return Math.abs(rect(113).width - rect(97).width) < 1 &&
+        Math.abs(rect(97).left - rect(113).left) < 1 &&
+        Math.abs(bounds('caps').left - rect(113).left) < 1 &&
+        Math.abs(bounds('delete').left - rect(112).left) < 1 &&
+        Math.abs(bounds('save').right - rect(112).right) < 1 &&
+        document.querySelector('.custom-caret').getBoundingClientRect().height > 0;
+    }));
+    await act('customize.clear'); await act('customize.caps');
+    check('Shift shows active state before insertion', await current.locator('[data-action="customize.caps"]').getAttribute('aria-pressed') === 'true');
+    await act('customize.key.115'); await act('customize.key.104');
+    check('Shift consumes just one letter', await current.locator('[data-action="customize.caps"]').getAttribute('aria-pressed') === 'false' &&
+      await current.locator('.custom-draft-value').textContent() === 'Sh');
+    await act('customize.cursor-left'); await act('customize.symbols');
+    check('Switching symbol plane keeps focus and cursor', (await state()).focusAction === 'customize.symbols' &&
+      await current.locator('.custom-draft-before').textContent() === 'S' && await current.locator('.custom-draft-after').textContent() === 'h');
+    await act('customize.key.233');
+    check('Accent is inserted in the middle of the name', await current.locator('.custom-draft-value').textContent() === 'Séh');
+    await act('customize.delete');
+    check('Backspace deletes the character before the cursor', await current.locator('.custom-draft-value').textContent() === 'Sh');
+    await act('customize.symbols'); await act('customize.cursor-right');
+    check('Cursor can move to the end again', await current.locator('.custom-draft-before').textContent() === 'Sh' &&
+      await current.locator('.custom-draft-after').textContent() === '');
+    check('Typing, Shift and symbol changes keep all key elements mounted', await current.evaluate(() =>
+      window.__keyboardButtons.every((button, i) => button === document.querySelectorAll('.custom-view-customizeName button[data-i]')[i])));
+    await act('customize.clear'); await current.keyboard.type('NVIDIA Shield');
+    await act('customize.save');
+    check('Renaming alone keeps the default icon', same((await stored()).customizations.hdmi1, { name: 'NVIDIA Shield', icon: '' }));
+    await act('customize.icon');
+    check('Icon grid arrows change only focus classes, without reloading images or replacing tiles', await current.evaluate(() => {
+      const root = document.querySelector('.custom-view-customizeIcon');
+      const nodes = [...root.querySelectorAll('button[data-i]')];
+      const observer = new MutationObserver(() => {});
+      observer.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+      ShoreQA.nav('right', 'left');
+      const records = observer.takeRecords();
+      observer.disconnect();
+      return records.length === 4 && records.every(record => record.type === 'attributes' && record.attributeName === 'class') &&
+        nodes.every((button, i) => button === root.querySelectorAll('button[data-i]')[i]) &&
+        root.querySelector('[data-action="customize.category.Devices"]').getAttribute('aria-pressed') === 'true';
+    }));
+    await act('customize.category.Brands');
+    check('Only the active category is pressed and visible selection persists separately from focus', await current.evaluate(() =>
+      document.querySelector('[data-action="customize.category.Brands"]').getAttribute('aria-pressed') === 'true' &&
+      document.querySelector('[data-action="customize.category.Devices"]').getAttribute('aria-pressed') === 'false'));
+    await act('customize.pick.appletv');
+    check('Selecting an icon keeps the chosen name', same((await stored()).customizations.hdmi1, { name: 'NVIDIA Shield', icon: 'appletv' }));
+    await act('customize.name'); await act('customize.clear'); await act('customize.back');
+    check('Cancel leaves the saved name intact', (await stored()).customizations.hdmi1.name === 'NVIDIA Shield');
+    await scene('home');
+    check('Home shows the renamed input and custom mark, not a new app', await current.evaluate(() => {
+      const row = document.querySelector('[data-action="home.app.hdmi1"]');
+      return row.getAttribute('aria-label') === 'NVIDIA Shield' && row.querySelector('.ph-name').textContent === 'NVIDIA Shield' && row.querySelector('.mark').dataset.mark === 'appletv';
+    }));
+    await current.reload(); await ready();
+    check('Changes survive reload', same((await stored()).customizations.hdmi1, { name: 'NVIDIA Shield', icon: 'appletv' }));
+    await act('home.app.hdmi1');
+    await current.waitForFunction(() => __tv.calls.some(c => c.method === 'setSource'));
+    check('Renamed HDMI opens its original physical port', await current.evaluate(() => __tv.calls.some(c => c.method === 'setSource' && c.type === 'HDMI' && c.number === 1)));
+    await scene('settings'); await act('settings.group.customize'); await act('customize.app.hdmi1'); await act('customize.reset');
+    check('Reset restores the original label and icon', !(await stored()).customizations.hdmi1);
+    await scene('home');
+    check('Default mark and name return without a reload', await current.evaluate(() => {
+      const row = document.querySelector('[data-action="home.app.hdmi1"]');
+      return row.getAttribute('aria-label') === 'HDMI 1' && row.querySelector('.mark').dataset.mark === 'hdmi1';
+    }));
+  });
+  await run('App display changes keep image elements, artwork and preferences intact', async () => {
+    await page({ seed: { home: ['hdmi1', 'hdmi2', 'livetv', 'youtube'], inputs: 'always', lastApp: 'hdmi1',
+      customizations: { hdmi1: { name: 'Shield', icon: 'appletv' } } } });
+    await look({ apps: 'both', focus: 'glass' }); await group('visual');
+    await current.waitForFunction(() => [...document.querySelectorAll('#phRows .mark-image')].every(i => i.complete && i.naturalWidth > 0));
+    await current.evaluate(() => { window.__homeMarks = [...document.querySelectorAll('#phRows .mark-image')]; });
+    for (const mode of ['text', 'icons', 'both', 'icons', 'both']) {
+      await choice('apps', mode); await ready();
+      check('Display ' + mode + ' keeps the original loaded marks mounted with correct visibility', await current.evaluate(mode => {
+        const marks = [...document.querySelectorAll('#phRows .mark-image')];
+        const names = [...document.querySelectorAll('#phRows .ph-name')];
+        return marks.length === 4 && marks.every((m, i) => m === window.__homeMarks[i] && m.complete && m.naturalWidth > 0 &&
+          (getComputedStyle(m).visibility === 'hidden') === (mode === 'text')) &&
+          names.every(n => (getComputedStyle(n).visibility === 'hidden') === (mode === 'icons'));
+      }, mode));
+    }
+    await nav('back'); await nav('back');
+    check('Returning Home preserves the custom mark and identity', await current.evaluate(() =>
+      document.querySelector('[data-action="home.app.hdmi1"] .mark').dataset.mark === 'appletv' &&
+      ShoreQA.state().committed.customizations.hdmi1.name === 'Shield'));
+  });
   await run('Samsung Home is a direct Settings action', async () => {
     await page(); await scene('settings');
     const writes = (await state()).writes;
-    await nav('down', 'down', 'down');
+    await nav('down', 'down', 'down', 'down');
     check('Focusing Samsung Home does not launch it', (await state()).focusAction === 'settings.group.samsung' && (await current.evaluate(() => __tv.calls.length)) === 0);
     await nav('ok'); await current.waitForFunction(() => __tv.calls.length === 1);
     check('OK on Samsung Home runs FrameDevice.home directly', same(await current.evaluate(() => __tv.calls), [{ method: 'launch', id: 'com.samsung.tv.csfs' }]));
@@ -723,7 +842,7 @@ try {
         const stage = document.getElementById('stage').getBoundingClientRect();
         return [...document.querySelectorAll('.settings-group')].map(e => { const r = e.getBoundingClientRect(); return { action: e.dataset.action, inside: r.x >= stage.x - 1 && r.y >= stage.y - 1 && r.right <= stage.right + 1 && r.bottom <= stage.bottom + 1, fits: e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 }; });
       });
-      check('Settings overview rows fit ' + width + ' without clipping', rows.length === 4 && rows.every(r => r.inside && r.fits) && (await call('where')).focusCount === 1, rows);
+      check('Settings overview rows fit ' + width + ' without clipping', rows.length === 5 && rows.every(r => r.inside && r.fits) && (await call('where')).focusCount === 1, rows);
       await current.screenshot({ path: out + 'settings-overview-' + width + '.jpg', quality: 90 });
       for (const name of ['visual', 'artwork']) {
         await group(name);

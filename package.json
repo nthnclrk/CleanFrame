@@ -15,7 +15,7 @@
     "check:public": "python3 scripts/check-public.py",
     "check:tools": "python3 -B scripts/test-tools.py",
     "lint": "eslint app",
-    "check:device": "node --test scripts/test-device.mjs scripts/test-camera-layout.mjs",
+    "check:device": "node --test scripts/test-device.mjs scripts/test-camera-layout.mjs scripts/test-customization.mjs",
     "check:performance": "node scripts/check-performance.mjs",
     "check:art": "node --test scripts/test-art-bridge.mjs scripts/test-art-cache.mjs",
     "pack:art": "node scripts/pack-art-bridge.mjs",

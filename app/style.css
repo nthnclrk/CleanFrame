@@ -69,7 +69,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 .util-focus-label.is-on{opacity:1}
 
 .mark{position:relative;display:block;flex:none}
-.mark img,.mark .mk{position:absolute;max-width:none}.mark .mk{display:block;background:currentColor;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}.mark.is-bad>*{visibility:hidden}
+.mark img{position:absolute;max-width:none}.mark-image{display:block;object-fit:contain}
+.custom-button.is-focus .mark-image{filter:brightness(.08)}
 .monogram{display:flex;align-items:center;justify-content:center;font-weight:600;letter-spacing:0;color:inherit}
 .monogram span{position:relative;width:1.65em;height:1.65em;display:flex;align-items:center;justify-content:center;border-radius:.4em}.monogram span::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border:2px solid currentColor;border-radius:inherit;opacity:.38}
 .native-icon img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain}
@@ -103,7 +104,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 .bg-photo.f-type .ph-row.is-focus .ph-group{opacity:1}
 .ph-plate{position:absolute;z-index:1;left:80px;top:0;width:360px;height:106px;border-radius:53px;overflow:hidden;opacity:0;transform:translateZ(0) scale(.94);transform-origin:0 50%;transition:opacity 160ms linear,transform var(--spring-t) var(--spring)}
 .ph-plate.on-focus{opacity:1;transform:translateZ(0) scale(1)}
-.ph-plate.on-sel{opacity:.5}
+.ph-plate.on-sel{opacity:.5;transform:translateZ(0) scale(1)}
 .ph-plate.is-outgoing{opacity:0}
 .ph-plate.is-preparing{opacity:0!important;transition:none!important}
 .ph-empty{position:absolute;left:108px;top:136px;display:none;color:var(--ph-ink)}
@@ -312,8 +313,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 
 /* Saved display choices alter content, not app identity or editing state. */
 .stage.is-reflow *{transition:none!important;animation:none!important}
-.a-text .ph-name{left:28px}
-.a-icons .ph-group .mark{top:20px}
+.a-text .ph-name{left:42px}
+.a-text .ph-group{transform-origin:42px 64px}
+.a-text .ph-group .mark,.a-icons .ph-name{visibility:hidden}
+/* Center every mark in the same 144px plate (x=12..156). Keep its center
+   fixed as the focused group scales; cap wide logos at an 88px ink width. */
+.a-icons .ph-group{transform-origin:84px 64px}
+.a-icons .ph-group .mark{left:42px;transform:scale(var(--icon-only-scale,1));transform-origin:50% 50%}
 .app-focus-name{position:absolute;z-index:3;font-size:40px;line-height:48px;font-weight:500;letter-spacing:-.6px;color:var(--ink);text-shadow:0 1px 2px rgba(14,10,6,.32),0 3px 14px rgba(14,10,6,.24);opacity:0;pointer-events:none;transition:opacity 120ms linear}
 .app-focus-name.is-on{opacity:1}
 .quiet-utils.is-text{right:86px}
@@ -414,3 +420,55 @@ html.is-avplay .scene{background:transparent!important}
 .clock .weather.is-waiting{visibility:hidden}
 .clock .weather .ico{width:.78em;height:.78em;stroke-width:1.7;margin-right:8px}
 
+
+/* Names & icons: remote-first controls, using the existing sheet and focus colors. */
+.custom-panel{position:absolute;left:124px;right:124px;top:200px;bottom:40px}
+.custom-row{display:flex;align-items:stretch;margin-bottom:8px}
+.custom-button{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;padding:12px 24px;border-radius:20px;color:var(--ink);font-size:32px;line-height:40px;font-weight:500;overflow:hidden}
+.custom-button.is-focus{color:var(--solid-ink);background:var(--solid)}
+.custom-button+.custom-button{margin-left:12px}
+.custom-button>.ico{width:30px;height:30px}
+.custom-back{min-height:56px;font-size:28px;line-height:36px;color:var(--mute)}
+.custom-back>.ico{margin-right:12px}
+.custom-list-row{width:1040px;min-height:89px;justify-content:flex-start;padding:12px 28px}
+.custom-list-row>.mark{margin-right:24px}
+.custom-list-row>.ico:last-child{margin-left:auto}
+.custom-copy{min-width:0;flex:1;display:flex;flex-direction:column;text-align:left}
+.custom-label{font-size:38px;line-height:46px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.custom-sub{font-size:25px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.custom-button.is-focus .custom-sub{color:var(--solid-mute)}
+.custom-view-customizeItem .custom-list-row{min-height:120px}
+.custom-position{margin:8px 28px;color:var(--mute);font-size:24px}
+.custom-preview{position:absolute;right:0;top:160px;width:550px;height:300px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:30px;border-radius:24px;background:rgba(0,0,0,.24);font-size:44px;line-height:52px;overflow-wrap:break-word}
+.custom-preview>.mark{margin-bottom:20px}
+/* Ten uniform 132px keys with 12px gutters, on a centered 1428px keyboard. */
+.custom-view-customizeName{width:1428px;left:246px;right:auto}
+.custom-view-customizeName .custom-row:not(:first-child){justify-content:center}
+.custom-view-customizeName .custom-field-row{margin:12px 0 24px}
+.custom-draft{display:flex;align-items:center;flex:1;min-width:0;min-height:96px;padding:24px 28px;border-radius:18px;background:rgba(0,0,0,.24);font-size:48px;line-height:52px;overflow:hidden}
+.custom-draft-value{position:relative;min-width:0;width:100%;overflow:hidden;white-space:pre}
+.custom-draft-track{display:inline-flex;align-items:center;white-space:pre;vertical-align:middle}
+.custom-caret{flex:none;width:3px;height:48px;margin:0 3px;background:currentColor;border-radius:2px}
+.custom-placeholder{color:var(--mute)}
+.custom-key{flex:0 0 132px;min-height:90px;background:rgba(255,255,255,.07);font-size:36px;text-align:center;padding:12px}
+.custom-key-wide{flex-basis:276px}
+.custom-key-space{flex-basis:420px}
+.custom-key>.ico{width:42px;height:42px}
+.custom-field-row>.custom-clear{margin-left:12px}
+.custom-key-action{background:rgba(255,255,255,.13)}
+.custom-save{background:rgba(255,255,255,.17)}
+.custom-shift.is-active{box-shadow:inset 0 0 0 3px currentColor}
+.custom-shift.is-active>.ico{fill:currentColor}
+.custom-tab{min-height:56px;padding:8px 24px;font-size:30px;color:var(--mute)}
+.custom-category{width:192px;justify-content:center;border-radius:14px;background:rgba(255,255,255,.035);padding:8px 14px}
+.custom-category.is-selected{color:var(--ink);background:rgba(255,255,255,.14)}
+.custom-category.is-focus{color:var(--solid-ink);background:var(--solid)}
+.custom-category-tick{width:24px;height:24px;margin-left:10px;display:flex;align-items:center;justify-content:center}
+.custom-category-tick>.ico{width:22px;height:22px}
+.custom-tab.is-focus{color:var(--solid-ink)}
+.custom-tab>.ico{margin:0 10px}
+.custom-icon{flex:0 0 calc((100% - 48px)/5);height:138px;flex-direction:column;background:rgba(255,255,255,.06);padding:10px 12px}
+.custom-icon-label{max-width:100%;margin-top:5px;font-size:27px;line-height:34px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.custom-check{position:absolute;top:10px;right:12px}
+.custom-check>.ico{width:26px;height:26px}
+.at-customizeItem .s-title{max-width:1640px;overflow:hidden;text-overflow:ellipsis}

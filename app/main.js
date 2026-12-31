@@ -31,7 +31,7 @@
   var DEFAULT_HOME = ['livetv', 'youtube', 'netflix', 'espn', 'primevideo', 'browser', 'hdmi4'];
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
   var KEY = 'cleanframe.home.v1', storageOk = true, catalog = { loading: false, loaded: false, error: null, request: 0, revision: 0 };
-  var QA = window.ShoreQA = {};
+  var QA = window.ShoreQA = {}, CUSTOM = window.FrameCustomization;
   /* One system typeface (FONT_STACK). Width measurements are cached. */
   var widthCache = {};
   var LOOK_VALUES = { source: ['art'], bg: ['photo'], layout: ['list'], apps: ['icons', 'both', 'text'], controls: ['icons', 'both', 'text'], focus: ['type', 'glass'], inputs: ['connected', 'always'], clock: ['off', 'time', 'weather'], artBrightness: ['25', '50', '75', '100'], artContrast: ['off', 'soft', 'strong'], artColor: ['original', 'calibrated'] };
@@ -78,6 +78,9 @@
     right: '<path d="m9.5 5 7 7-7 7"/>',
     up: '<path d="m5 15.5 7-7 7 7"/>',
     down: '<path d="m5 8.5 7 7 7-7"/>',
+    shift: '<path d="M12 3 3.5 12h5v8h7v-8h5Z"/>',
+    backspace: '<path d="M9 5h12v14H9l-7-7Z"/><path d="m12 9 6 6m0-6-6 6"/>',
+    spacebar: '<path d="M3 9v6h18V9"/>',
     updown: '<path d="m7.5 9.5 4.5-4.5 4.5 4.5M7.5 14.5l4.5 4.5 4.5-4.5"/>'
   };
 
@@ -100,7 +103,9 @@
   function lookOf(c) { return { source: c.source, bg: c.bg, layout: c.layout, apps: c.apps, controls: c.controls, focus: c.focus, inputs: c.inputs, clock: c.clock, artBrightness: c.artBrightness, artContrast: c.artContrast, artColor: c.artColor }; }
 
   /* ---------- Helpers ---------- */
-  function app(id) { for (var i = 0; i < APPS.length; i++) if (APPS[i].id === id) return APPS[i]; return null; }
+  function rawApp(id) { for (var i = 0; i < APPS.length; i++) if (APPS[i].id === id) return APPS[i]; return null; }
+  function app(id) { var a = rawApp(id); return a && CUSTOM.display(a, S.c && S.c.customizations); }
+  function appSignature(id) { var a = app(id); return JSON.stringify([id, a.name, a.customIcon || '', a.brand || '', a.icon || '']); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function without(list, id) { return list.filter(function (x) { return x !== id; }); }
   function same(a, b) { if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
@@ -148,8 +153,8 @@
   }
   var BADGE = '<svg class="badge is-on" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path class="badge-tick" d="m7.6 12.4 3 3 5.8-6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  var maskSupport = 'webkitMaskImage' in document.documentElement.style || 'maskImage' in document.documentElement.style, markProbes = {};
-  function markSource(id) { return ICONS + id + (id === 'espn' ? '.png' : '.svg'); }
+  var markProbes = {};
+  function markSource(id) { return ICONS + (id.indexOf('custom-') === 0 ? 'custom/' : '') + id + (id === 'espn' ? '.png' : '.svg'); }
   function probeMark(id) {
     if (markProbes[id]) return;
     var im = new Image(); markProbes[id] = 'loading';
@@ -161,20 +166,36 @@
     };
     im.src = markSource(id);
   }
-  /* Optical placement is identical for the CSS mask and the image fallback. */
-  function markHtml(id, w, h, size) {
-    var m = window.FrameIconMetrics && window.FrameIconMetrics[id], st;
+  /* Use the original local monochrome image, not a second CSS mask on a masked list.
+     Recreating nested mask layers can lose their pixels on older WebKit/Tizen. */
+  function markLayout(id, w, h, size) {
+    var m = window.FrameIconMetrics && window.FrameIconMetrics[id], weight, k, side;
     if (m) {
-      var weight = clamp(Math.pow(0.45 / m.fill, 0.3), 0.84, 1.25);
-      var k = Math.min(w / m.w, h / m.h, size * weight / Math.sqrt(m.w * m.h)), s = m.n * k;
-      st = 'width:' + px(s) + ';height:' + px(s) + ';left:' + px(w / 2 - (m.x + m.w / 2) * k) + ';top:' + px(h / 2 - (m.y + m.h / 2) * k);
-    } else st = 'width:' + w + 'px;height:' + h + 'px;left:0;top:0;object-fit:contain';
+      weight = clamp(Math.pow(0.45 / m.fill, 0.3), 0.84, 1.25);
+      k = Math.min(w / m.w, h / m.h, size * weight / Math.sqrt(m.w * m.h));
+      side = m.n * k;
+      return { w: side, h: side, x: w / 2 - (m.x + m.w / 2) * k,
+        y: h / 2 - (m.y + m.h / 2) * k, inkW: m.w * k };
+    }
+    side = id.indexOf('custom-') === 0 ? Math.min(w, h, size * 1.25) : Math.min(w, h);
+    return { w: w, h: h, x: 0, y: 0, inkW: side, fallback: true };
+  }
+  function markHtml(id, w, h, size) {
+    var m = markLayout(id, w, h, size), st;
+    if (m.fallback) {
+      if (id.indexOf('custom-') === 0) {
+        m.w = m.h = m.inkW; m.x = (w - m.w) / 2; m.y = (h - m.h) / 2;
+      }
+    }
+    st = 'width:' + px(m.w) + ';height:' + px(m.h) + ';left:' + px(m.x) + ';top:' + px(m.y);
     probeMark(id);
     return '<span class="mark' + (markProbes[id] === 'bad' ? ' is-bad' : '') + '" data-mark="' + id + '" style="width:' + w + 'px;height:' + h + 'px">'
-      + (maskSupport ? '<span class="mk" style="' + st + ';-webkit-mask-image:url(' + markSource(id) + ');mask-image:url(' + markSource(id) + ')"></span>' : '<img alt="" src="' + markSource(id) + '" style="' + st + '">') + '</span>';
+      + '<img class="mark-image" alt="" src="' + markSource(id) + '" style="' + st + '"></span>';
   }
+  function appMarkId(a) { return a.customIcon || (a.mark ? a.brand || a.id : ''); }
   function appMark(a, w, h, size) {
-    if (a.mark) return markHtml(a.brand || a.id, w, h, size);
+    var id = appMarkId(a);
+    if (id) return markHtml(id, w, h, size);
     var words = a.name.split(/\s+/), letters = words[0].charAt(0) + (words.length > 1 ? words[1].charAt(0) : '');
     return '<span class="mark monogram' + (a.icon ? ' native-icon' : '') + '" style="width:' + w + 'px;height:' + h + 'px;font-size:' + Math.round(size * .65) + 'px"><span>' + esc(letters.toUpperCase()) + '</span>'
       + (a.icon ? '<img alt="" data-native-icon="true" src="' + esc(a.icon) + '">' : '') + '</span>';
@@ -198,12 +219,10 @@
     if (width > limit) { size = 72; width = textWidth(text, size, 500, -1.6); }
     return { size: size, top: size === 72 ? 12.4 : 11.7, width: Math.min(limit, width), ellipsis: width > limit };
   }
-  function listPlateWidth(id) {
-    if (S.c.apps === 'icons') return 144;
-    var text = S.c.apps === 'text';
-    // Glass hugs the name as it grows 6% from the icon/text origin at x=28, with even 28-30px ends.
-    if (S.c.focus === 'glass') return Math.max(text ? 240 : 300, Math.ceil(28 + (photoLabel(id).width + (text ? 0 : 100)) * PH_GROW + 30));
-    return clamp(Math.ceil(photoLabel(id).width + (text ? 84 : 184)), text ? 280 : 360, text ? 1076 : 1176);
+  function listPlateBounds(id, rowFocus) {
+    var grow = rowFocus ? (S.c.focus === 'glass' ? PH_GROW : 1.05) : 1;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) grow = 1;
+    return CUSTOM.homePlateBounds(S.c.apps, photoLabel(id).width, grow);
   }
 
   /* Keyed children: elements persist by key so transforms animate instead of re-creating.
@@ -224,6 +243,16 @@
     if (el._sig === sig) return;
     el.innerHTML = renderContent();
     el._sig = sig;
+    bindNativeIcons(el);
+  }
+  function bindNativeIcons(el) {
+    Array.prototype.forEach.call(el.querySelectorAll('.mark-image'), function (img) {
+      img.onload = function () { openHome(); };
+      img.onerror = function () {
+        img.parentNode.classList.add('is-bad');
+        openHome();
+      };
+    });
     Array.prototype.forEach.call(el.querySelectorAll('[data-native-icon]'), function (img) {
       function ready() { img.parentNode.classList.add('has-native-icon'); openHome(); }
       function failed() { img.style.display = 'none'; img.parentNode.classList.remove('has-native-icon'); openHome(); }
@@ -280,6 +309,7 @@
       apps: pick(modern.apps, LOOK_VALUES.apps, legacyList ? 'text' : 'both'), controls: pick(modern.controls, LOOK_VALUES.controls, 'both'),
       focus: pick(modern.focus, LOOK_VALUES.focus, legacyList ? 'type' : 'glass'), inputs: pick(modern.inputs, LOOK_VALUES.inputs, 'connected'), clock: weatherClock(pick(modern.clock, LOOK_VALUES.clock, 'time')),
       artBrightness: pick(modern.artBrightness, LOOK_VALUES.artBrightness, '100'), artContrast: pick(modern.artContrast, LOOK_VALUES.artContrast, 'off'), artColor: pick(modern.artColor, LOOK_VALUES.artColor, 'calibrated'),
+      customizations: CUSTOM.clean(s.customizations),
       home: h, recent: recent, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0]
     };
   }
@@ -292,7 +322,7 @@
     out.theme = 'list';
     out.appRecords = [];
     c.home.concat(c.recent).forEach(function (key) {
-      var a = app(key);
+      var a = rawApp(key);
       if (a && PRIMARY.indexOf(key) < 0 && !out.appRecords.some(function (r) { return r.id === key; })) out.appRecords.push({ id: a.id, appId: a.appId, name: a.name, brand: a.brand || '', icon: a.icon || '' });
     });
     return out;
@@ -306,7 +336,7 @@
   }
   function clearSession() { S.undo = []; S.removedAt = {}; S.note = null; S.err = null; }
   function begin() { S.note = null; }
-  function next(home, recent) { var c = lookOf(S.c); c.home = home; c.recent = recent; c.lastApp = S.c.lastApp; return c; }
+  function next(home, recent) { var c = lookOf(S.c); c.home = home; c.recent = recent; c.lastApp = S.c.lastApp; c.customizations = S.c.customizations; return c; }
   function snap() { return { home: S.c.home.slice(), recent: S.c.recent.slice() }; }
   function pushRecent(list, id) { return [id].concat(without(list, id)).slice(0, 5); }
   function write(c, label) {
@@ -410,14 +440,14 @@
       entries.forEach(function (entry) {
         var id = PRIMARY.indexOf(entry.brand) >= 0 ? entry.brand : entry.appId, a;
         if (!safeId(id) || !safeId(entry.appId) || entry.appId === 'org.tizen.tv-viewer' || ALPHA.indexOf(id) >= 0) return;
-        a = app(id);
+        a = rawApp(id);
         if (!a) { a = { id: id }; APPS.push(a); }
         a.appId = entry.appId; a.brand = entry.brand || ''; a.mark = !!entry.brand;
         a.icon = safeIcon(entry.icon);
         a.name = PRIMARY.indexOf(id) >= 0 ? PRIMARY_APPS[PRIMARY.indexOf(id)].name : String(entry.name).slice(0, 160);
         ALPHA.push(id);
       });
-      ALPHA.sort(function (a, b) { return app(a).name.toLowerCase().localeCompare(app(b).name.toLowerCase()); });
+      ALPHA.sort(function (a, b) { return rawApp(a).name.toLowerCase().localeCompare(rawApp(b).name.toLowerCase()); });
       ALPHA = SOURCES.concat(ALPHA); // Live TV and inputs lead All apps.
       catalog.loaded = true; catalog.error = null; catalog.revision++;
       if (top().id === 'apps' && oldFocus && ALPHA.indexOf(oldFocus) >= 0) top().f.i = ALPHA.indexOf(oldFocus);
@@ -665,6 +695,7 @@
     return [{ id: 'editor', label: 'Apps on Home', value: n + (n === 1 ? ' app' : ' apps') },
       { id: 'visual', label: 'Visual', value: VALUE_NAMES[S.c.focus] + ' focus' },
       { id: 'artwork', label: 'Artwork', value: VALUE_NAMES[S.c.artBrightness] + ' brightness · ' + VALUE_NAMES[S.c.artColor] + ' color' },
+      { id: 'customize', label: 'Names & icons', value: 'Personalize apps and inputs' },
       { id: 'samsung', label: 'Samsung Home', value: 'Leave CleanFrame for Samsung’s Home screen', button: true }];
   }
   function settingsIds() { return settingsRows().map(function (r) { return r.id; }); }
@@ -683,6 +714,7 @@
   };
   function settingsOk(id) {
     if (id === 'editor') openEditor();
+    else if (id === 'customize') openCustomize();
     else if (id === 'samsung') perform('Samsung Home', FrameDevice.home);
     else openAppearance(id);
   }
@@ -780,11 +812,292 @@
     point: function (t, z, i) { if (z === 'act') { t.f.b = i; this.key(t, 'ok'); } }
   };
 
+  /* ---------- Names and icons ---------- */
+  function customApps() {
+    var ids = [];
+    SOURCES.concat(S.c.home, ALPHA, S.c.recent).forEach(function (id) {
+      if (rawApp(id) && ids.indexOf(id) < 0) ids.push(id);
+    });
+    return ids;
+  }
+  function openCustomize() {
+    push({ id: 'customize', f: { r: 1, c: 0 }, offset: 0 });
+    refreshCatalog();
+  }
+  function customItem(id) { return CUSTOM.get(S.c.customizations, id); }
+  function saveCustom(id, patch) {
+    var c = next(S.c.home.slice(), S.c.recent.slice());
+    c.customizations = CUSTOM.change(c.customizations, id, patch);
+    if (JSON.stringify(c.customizations) === JSON.stringify(S.c.customizations)) { S.err = null; return true; }
+    return write(c, 'Customization');
+  }
+  function openCustomItem(id) {
+    push({ id: 'customizeItem', appId: id, f: { r: 1, c: 0 } });
+  }
+  function customButton(action, label, content, cls) { return { action: action, label: label, content: content || esc(label), cls: cls || '' }; }
+  function customBack(label) { return customButton('customize.back', label, icon('left') + '<span>' + esc(label) + '</span>', 'custom-back'); }
+  function customIconEntries(t) {
+    return [{ id: '', name: 'Original' }].concat(CUSTOM.icons.filter(function (i) { return i.category === t.category; }));
+  }
+  var CUSTOM_ICON_PAGE = 20;
+  function customRows(t) {
+    var id = t.appId, original, current, item, rows, entries, i;
+    if (t.id === 'customize') {
+      rows = [[customBack('Settings')]];
+      customApps().forEach(function (key) {
+        var a = app(key), base = rawApp(key);
+        rows.push([customButton('customize.app.' + key, a.name, smallMark(a) + '<span class="custom-copy"><span class="custom-label">' + esc(a.name) + '</span>' +
+          (a.name !== base.name ? '<span class="custom-sub">' + esc(base.name) + '</span>' : '') + '</span>' + icon('right'), 'custom-list-row')]);
+      });
+      return rows;
+    }
+    original = rawApp(id); current = app(id); item = customItem(id);
+    if (t.id === 'customizeItem') {
+      return [
+        [customBack('Names & icons')],
+        [customButton('customize.name', 'Name', '<span class="custom-copy"><span class="custom-label">Name</span><span class="custom-sub">' + esc(current.name) + '</span></span>' + icon('right'), 'custom-list-row')],
+        [customButton('customize.icon', 'Icon', '<span class="custom-copy"><span class="custom-label">Icon</span><span class="custom-sub">' +
+          esc(item.icon ? CUSTOM.icons.filter(function (i) { return i.id === item.icon; })[0].name : 'Original') + '</span></span>' + smallMark(current) + icon('right'), 'custom-list-row')],
+        [customButton('customize.reset', 'Restore defaults', '', 'custom-list-row')]
+      ];
+    }
+    if (t.id === 'customizeName') {
+      rows = [[customBack('Cancel')], [customButton('customize.clear', 'Clear', '', 'custom-key custom-key-wide custom-clear')]];
+      (t.symbols ? CUSTOM.symbolRows : CUSTOM.keyboardRows).slice(2).forEach(function (keys) {
+        rows.push(keys.map(function (key) {
+          var span = CUSTOM.keySpan(key), cls = 'custom-key' + (span === 3 ? ' custom-key-space' : span === 2 ? ' custom-key-wide' : ''), value;
+          if (key === 'caps') return customButton('customize.caps', 'Shift', icon('shift'), cls + ' custom-shift custom-key-action' + (t.upper ? ' is-active' : ''));
+          if (key === 'delete') return customButton('customize.delete', 'Backspace', icon('backspace'), cls + ' custom-key-action');
+          if (key === 'space') return customButton('customize.space', 'Space', icon('spacebar'), cls);
+          if (key === 'symbols') return customButton('customize.symbols', t.symbols ? 'ABC' : '#+=', '', cls + ' custom-key-action');
+          if (key === 'cursor-left' || key === 'cursor-right') return customButton('customize.' + key,
+            key === 'cursor-left' ? 'Cursor left' : 'Cursor right', icon(key === 'cursor-left' ? 'left' : 'right'), cls + ' custom-key-action');
+          if (key === 'save') return customButton('customize.save', 'Save', '', cls + ' custom-save');
+          value = t.upper ? key.toUpperCase() : key;
+          return customButton('customize.key.' + key.charCodeAt(0), value, esc(value), cls);
+        }));
+      });
+      return rows;
+    }
+    entries = customIconEntries(t);
+    t.page = clamp(t.page, 0, Math.ceil(entries.length / CUSTOM_ICON_PAGE) - 1);
+    function category(label) {
+      var active = t.category === label;
+      return customButton('customize.category.' + label, label, '<span>' + label + '</span><span class="custom-category-tick">' +
+        (active ? icon('check') : '') + '</span>', 'custom-tab custom-category' + (active ? ' is-selected' : ''));
+    }
+    rows = [[customBack('Back'), category('Devices'), category('Brands')]];
+    entries = entries.slice(t.page * CUSTOM_ICON_PAGE, (t.page + 1) * CUSTOM_ICON_PAGE);
+    for (i = 0; i < entries.length; i += 5) rows.push(entries.slice(i, i + 5).map(function (entry) {
+      var mark = entry.id ? markHtml(entry.id, 100, 70, 56) : appMark(original, 100, 70, 56);
+      return customButton('customize.pick.' + (entry.id || 'original'), entry.name, mark + '<span class="custom-icon-label">' +
+        esc(entry.name) + '</span>' + (entry.id === item.icon ? '<span class="custom-check">' + icon('check') + '</span>' : ''), 'custom-icon');
+    }));
+    var pages = Math.ceil(customIconEntries(t).length / CUSTOM_ICON_PAGE);
+    if (pages > 1) {
+      var buttons = [];
+      if (t.page > 0) buttons.push(customButton('customize.prev', 'Previous', icon('left') + '<span>Previous</span>', 'custom-tab'));
+      if (t.page + 1 < pages) buttons.push(customButton('customize.next', 'Next', '<span>Next</span>' + icon('right'), 'custom-tab'));
+      rows.push(buttons);
+    }
+    return rows;
+  }
+  function customExit() { S.err = null; pop(); }
+  function customEdit(t, action, value) {
+    var edit = CUSTOM.nameEdit(t, action, value);
+    t.draft = edit.draft; t.cursor = edit.cursor; t.upper = edit.upper; t.symbols = edit.symbols;
+  }
+  function customAction(t, action) {
+    var id = t.appId, value;
+    if (action === 'customize.back') { customExit(); return; }
+    if (action.indexOf('customize.app.') === 0) { openCustomItem(action.slice('customize.app.'.length)); return; }
+    if (action === 'customize.name') {
+      value = app(id).name;
+      push({ id: 'customizeName', appId: id, draft: value, cursor: value.length, upper: false, symbols: false, f: CUSTOM.keyboardFocus(1, 0) }); return;
+    }
+    if (action === 'customize.icon') {
+      var selected = CUSTOM.icons.filter(function (i) { return i.id === customItem(id).icon; })[0];
+      var picker = { id: 'customizeIcon', appId: id, category: selected ? selected.category : 'Devices', page: 0, f: { r: 1, c: 0 } };
+      var at = customIconEntries(picker).map(function (i) { return i.id; }).indexOf(customItem(id).icon);
+      if (at >= 0) { picker.page = Math.floor(at / CUSTOM_ICON_PAGE); picker.f.r = 1 + Math.floor(at % CUSTOM_ICON_PAGE / 5); picker.f.c = at % 5; }
+      push(picker); return;
+    }
+    if (action === 'customize.reset') { saveCustom(id, { name: '', icon: '' }); return; }
+    if (action.indexOf('customize.category.') === 0) { t.category = action.slice('customize.category.'.length); t.page = 0; return; }
+    if (action === 'customize.next' || action === 'customize.prev') { t.page += action === 'customize.next' ? 1 : -1; t.f.r = 1; t.f.c = 0; return; }
+    if (action.indexOf('customize.pick.') === 0) {
+      value = action.slice('customize.pick.'.length);
+      if (saveCustom(id, { icon: value === 'original' ? '' : value })) customExit();
+      return;
+    }
+    if (action.indexOf('customize.key.') === 0) {
+      value = String.fromCharCode(Number(action.slice('customize.key.'.length)));
+      customEdit(t, 'insert', value); return;
+    }
+    if (action === 'customize.space') customEdit(t, 'insert', ' ');
+    else if (['customize.caps', 'customize.symbols', 'customize.delete', 'customize.clear', 'customize.cursor-left', 'customize.cursor-right'].indexOf(action) >= 0)
+      customEdit(t, action.slice('customize.'.length));
+    else if (action === 'customize.save') {
+      value = CUSTOM.name(t.draft);
+      if (saveCustom(id, { name: value === rawApp(id).name ? '' : value })) customExit();
+    }
+  }
+  var CUSTOM_VIEW = {
+    sheet: true,
+    norm: function (t) {
+      var rows = t.id === 'customizeName' ? CUSTOM.keyboardRows : customRows(t);
+      t.f.r = clamp(t.f.r, 0, rows.length - 1);
+      t.f.c = clamp(t.f.c, 0, rows[t.f.r].length - 1);
+    },
+    key: function (t, k) {
+      var rows = customRows(t), f = t.f;
+      if (k === 'back') { customExit(); return; }
+      if (k === 'ok') { customAction(t, rows[f.r][f.c].action); return; }
+      if (t.id === 'customizeName') { t.f = CUSTOM.moveKeyboard(f, k); return; }
+      if (k === 'up' || k === 'down') f.r = clamp(f.r + (k === 'up' ? -1 : 1), 0, rows.length - 1);
+      if (k === 'left' || k === 'right') f.c = clamp(f.c + (k === 'left' ? -1 : 1), 0, rows[f.r].length - 1);
+      f.c = Math.min(f.c, rows[f.r].length - 1);
+    },
+    point: function (t, z, i) {
+      if (z !== 'custom') return;
+      var rows = customRows(t), r = Math.floor(i / 100), c = i % 100;
+      if (!rows[r] || !rows[r][c]) return;
+      if (t.id === 'customizeName') t.f = CUSTOM.keyboardFocus(r, c);
+      else { t.f.r = r; t.f.c = c; }
+      customAction(t, rows[r][c].action);
+    }
+  };
+  ['customize', 'customizeItem', 'customizeName', 'customizeIcon'].forEach(function (key) { V[key] = CUSTOM_VIEW; });
+  function customFrame() {
+    return '<h2 class="s-title" data-slot="title"></h2><p class="s-sub" data-slot="sub"></p><div class="custom-panel" data-slot="body"></div>';
+  }
+  // The keyboard has a fixed geometry. Keep its DOM and input mounted;
+  // arrow presses change only two focus classes, never innerHTML or layout.
+  function nameKeyboardFocus(t, body) {
+    var state = body && body._nameKeyboard, button = state && state.buttons[t.f.r * 100 + t.f.c];
+    if (!button) return false;
+    if (state.focus !== button) {
+      if (state.focus) state.focus.classList.remove('is-focus');
+      button.classList.add('is-focus'); state.focus = button;
+    }
+    return true;
+  }
+  function nameKeyboardFill(t, el) {
+    var body = el.body, state = body._nameKeyboard, plane = (t.symbols ? 'symbols' : 'letters') + (t.upper ? '-upper' : '-lower');
+    if (!state) {
+      setHTML(el.title, 'Edit name'); setHTML(el.sub, '');
+      body.className = 'custom-panel custom-view-customizeName';
+      var html = CUSTOM.keyboardRows.map(function (row, r) {
+        var field = r === 1 ? '<div class="custom-draft" aria-live="polite"><div class="custom-draft-value"><span class="custom-draft-track">' +
+          '<span class="custom-draft-before"></span><span class="custom-caret" aria-hidden="true"></span><span class="custom-draft-after"></span>' +
+          '<span class="custom-placeholder"></span></span></div></div>' : '';
+        return '<div class="custom-row' + (r === 1 ? ' custom-field-row' : '') + '">' + field + row.map(function (key, c) {
+          return '<button type="button" tabindex="-1" data-z="custom" data-i="' + (r * 100 + c) + '"></button>';
+        }).join('') + '</div>';
+      }).join('');
+      setHTML(body, html);
+      state = body._nameKeyboard = { buttons: {}, focus: null, plane: null, draft: null, cursor: null,
+        field: body.querySelector('.custom-draft-value'), before: body.querySelector('.custom-draft-before'),
+        after: body.querySelector('.custom-draft-after'), placeholder: body.querySelector('.custom-placeholder'), caret: body.querySelector('.custom-caret') };
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-i]'), function (button) { state.buttons[button.getAttribute('data-i')] = button; });
+    }
+    // A plane or Shift change changes key content, but not the buttons.
+    if (state.plane !== plane) {
+      customRows(t).forEach(function (row, r) {
+        row.forEach(function (item, c) {
+          var button = state.buttons[r * 100 + c];
+          var cls = 'custom-button ' + item.cls + (state.focus === button ? ' is-focus' : '');
+          if (button.className !== cls) button.className = cls;
+          if (button.getAttribute('aria-label') !== item.label) button.setAttribute('aria-label', item.label);
+          if (button.getAttribute('data-action') !== item.action) button.setAttribute('data-action', item.action);
+          if (item.action === 'customize.caps') button.setAttribute('aria-pressed', t.upper ? 'true' : 'false');
+          setHTML(button, item.content);
+        });
+      });
+      state.plane = plane;
+    }
+    if (state.draft !== t.draft || state.cursor !== t.cursor) {
+      state.before.textContent = t.draft.slice(0, t.cursor);
+      state.after.textContent = t.draft.slice(t.cursor);
+      state.placeholder.textContent = t.draft ? '' : 'Original name';
+      state.draft = t.draft; state.cursor = t.cursor;
+      // Only text/caret changes require visibility measurements, not focus.
+      state.field.scrollLeft = Math.max(0, state.caret.offsetLeft + state.caret.offsetWidth - state.field.clientWidth + 18);
+    }
+    nameKeyboardFocus(t, body);
+  }
+  function customGridFocus(t, body) {
+    var state = body && body._customGrid, button = state && state.buttons[t.f.r * 100 + t.f.c];
+    if (!button) return false;
+    if (state.focus !== button) {
+      if (state.focus) state.focus.classList.remove('is-focus');
+      button.classList.add('is-focus'); state.focus = button;
+    }
+    return true;
+  }
+  function customGridMove(t, k, body) {
+    var state = body && body._customGrid, f = t.f;
+    if (!state) return false;
+    if (k === 'up' || k === 'down') f.r = clamp(f.r + (k === 'up' ? -1 : 1), 0, state.counts.length - 1);
+    else f.c = clamp(f.c + (k === 'left' ? -1 : 1), 0, state.counts[f.r] - 1);
+    f.c = Math.min(f.c, state.counts[f.r] - 1);
+    // Only scrolling to an unmounted row needs a full render.
+    if (!customGridFocus(t, body)) render();
+    return true;
+  }
+  function customFill(t, el) {
+    if (t.id === 'customizeName') { nameKeyboardFill(t, el); return; }
+    var rows = customRows(t), title, sub = '', markup = '', start = 1, end = rows.length, i, a;
+    if (t.id === 'customize') {
+      title = 'Names & icons';
+      sub = catalog.loading ? 'Loading installed apps…' : catalog.error ? 'Inputs and apps on Home' : 'Choose an app or input';
+      if (t.f.r > 0) t.offset = clamp(t.offset, t.f.r - 7, t.f.r - 1);
+      t.offset = clamp(t.offset, 0, Math.max(0, rows.length - 8));
+      start += t.offset; end = Math.min(rows.length, start + 7);
+    } else {
+      a = app(t.appId);
+      title = t.id === 'customizeItem' ? rawApp(t.appId).name : 'Choose icon';
+      sub = a.name !== title ? a.name : '';
+      if (t.id === 'customizeIcon') sub += (sub ? ' · ' : '') + (t.page + 1) + ' / ' + Math.ceil(customIconEntries(t).length / CUSTOM_ICON_PAGE);
+    }
+    function rowHtml(row, r) {
+      return '<div class="custom-row">' + row.map(function (item, c) {
+        return '<button type="button" tabindex="-1" class="custom-button ' + item.cls +
+          '" aria-label="' + esc(item.label) + '"' + (item.action.indexOf('customize.category.') === 0 ?
+            ' aria-pressed="' + (item.action === 'customize.category.' + t.category) + '"' : '') +
+          ' data-z="custom" data-i="' + (r * 100 + c) + '" data-action="' + esc(item.action) + '">' + item.content + '</button>';
+      }).join('') + '</div>';
+    }
+    markup = rowHtml(rows[0], 0);
+    for (i = start; i < end; i++) markup += rowHtml(rows[i], i);
+    if (t.id === 'customizeItem') markup += '<div class="custom-preview">' + appMark(a, 128, 112, 90) + '<span>' + esc(a.name) + '</span></div>';
+    if (t.id === 'customize') markup += '<p class="custom-position">' + start + '–' + (end - 1) + ' of ' + (rows.length - 1) + '</p>';
+    setHTML(el.title, esc(title)); setHTML(el.sub, esc(sub));
+    el.body.className = 'custom-panel custom-view-' + t.id;
+    if (el.body._html !== markup || !el.body._customGrid) {
+      setHTML(el.body, markup); bindNativeIcons(el.body);
+      var state = { buttons: {}, focus: null };
+      Array.prototype.forEach.call(el.body.querySelectorAll('button[data-i]'), function (button) {
+        state.buttons[button.getAttribute('data-i')] = button;
+      });
+      el.body._customGrid = state;
+    }
+    el.body._customGrid.counts = rows.map(function (row) { return row.length; });
+    customGridFocus(t, el.body);
+  }
+
   /* ---------- Dispatch ---------- */
   function norm() { var t = top(), v = V[t.id]; if (v.norm) v.norm(t); }
   function press(k) {
-    norm();
     var t = top();
+    if (t.id === 'customizeName' && !S.err && sheetKey === 'customizeName||' &&
+        /^(left|right|up|down)$/.test(k)) {
+      t.f = CUSTOM.moveKeyboard(t.f, k);
+      if (nameKeyboardFocus(t, slotEls.body)) return;
+      render(); return;
+    }
+    if (['customize', 'customizeItem', 'customizeIcon'].indexOf(t.id) >= 0 && !S.err &&
+        sheetKey === t.id + '||' && /^(left|right|up|down)$/.test(k) && customGridMove(t, k, slotEls.body)) return;
     if (isSettingsDetail(t) && !appearanceEl.hidden && !S.pending && !S.lookError && !S.err &&
         /^(left|right|up|down)$/.test(k)) {
       V.appearance.key(t, k);
@@ -794,6 +1107,7 @@
       }
       norm(); render(); return;
     }
+    norm();
     if (k === 'back') FrameDevice.cancelSource();
     V[t.id].key(t, k);
     norm();
@@ -983,7 +1297,8 @@
     appFocusName.textContent = app(it.id).name;
     width = Math.min(1056, Math.ceil(textWidth(app(it.id).name, 40, 500, -.6) + 8));
     appFocusName.style.width = width + 'px';
-    x = PH_LEFT + 168; plateEl = phPlates[photoPlateIndex];
+    plateEl = phPlates[photoPlateIndex];
+    x = parseFloat(plateEl.style.left) + parseFloat(plateEl.style.width) + 24;
     y = parseFloat(plateEl.style.top) + parseFloat(plateEl.style.height) / 2 - 24;
     appFocusName.style.left = x + 'px'; appFocusName.style.top = y + 'px';
     appFocusName.className = 'app-focus-name is-on';
@@ -995,14 +1310,15 @@
 
   /* Each plate crossfades in place; never animate plate width or position.
      Only its transform scale springs (94% to 100% from its own edge); left/top place it. */
-  function renderPhotoPlate(id, width, y, state) {
-    var key = id + '|' + width + '|' + y, plateEl;
+  function renderPhotoPlate(id, bounds, y, state) {
+    var key = id + '|' + bounds.left + '|' + bounds.width + '|' + y, plateEl;
     if (key !== photoPlateKey) {
       phPlates[photoPlateIndex].className = phPlates[photoPlateIndex].className.replace(' is-current', '') + ' is-outgoing';
       photoPlateIndex = 1 - photoPlateIndex;
       plateEl = phPlates[photoPlateIndex];
       plateEl.className = 'ph-plate is-preparing';
-      plateEl.style.width = width + 'px'; plateEl.style.height = PH_PLATE_H + 'px';
+      plateEl.style.left = (PH_LEFT + bounds.left) + 'px';
+      plateEl.style.width = bounds.width + 'px'; plateEl.style.height = PH_PLATE_H + 'px';
       plateEl.style.top = y + 'px';
       plateEl.offsetWidth; // Establish zero opacity before the incoming crossfade.
       photoPlateKey = key;
@@ -1018,18 +1334,14 @@
     phList.style.height = PH_HEIGHT + 'px';
     phRows.style.top = (PH_TOP - PH_LIST_TOP) + 'px';
     keyed(phRows, items, function (row, it, i) {
-      var typography = photoLabel(it.id), focus = rowFocus && i === anchor, markImage;
-      setContent(row, it.id + '|' + typography.size + '|' + S.c.apps, function () {
-        var body = '';
-        if (S.c.apps !== 'text') body += appMark(app(it.id), S.c.apps === 'icons' ? 88 : 84, S.c.apps === 'icons' ? 88 : 64, S.c.apps === 'icons' ? 72 : 54);
-        if (S.c.apps !== 'icons') body += '<span class="ph-name" style="font-size:' + typography.size + 'px;top:' + typography.top + 'px">' + esc(app(it.id).name) + '</span>';
-        return '<span class="ph-group">' + body + '</span>';
+      var typography = photoLabel(it.id), focus = rowFocus && i === anchor;
+      // Keep both the icon and the label mounted: Visual changes visibility and scale only.
+      setContent(row, appSignature(it.id) + '|' + typography.size, function () {
+        var a = app(it.id), mark = appMarkId(a), ink = mark ? markLayout(mark, 84, 64, 54).inkW : 84;
+        var body = appMark(a, 84, 64, 54), iconScale = Math.min(4 / 3, 88 / Math.max(1, ink));
+        body += '<span class="ph-name" style="font-size:' + typography.size + 'px;top:' + typography.top + 'px">' + esc(a.name) + '</span>';
+        return '<span class="ph-group" style="--icon-only-scale:' + iconScale.toFixed(4) + '">' + body + '</span>';
       });
-      markImage = row.querySelector('.mark img');
-      if (markImage) {
-        markImage.onerror = function () { this.style.visibility = 'hidden'; };
-        if (markImage.complete && !markImage.naturalWidth) markImage.style.visibility = 'hidden';
-      }
       row.className = 'ph-row' + (focus ? ' is-focus' : '') + (remembered && i === anchor ? ' is-sel' : '') + (hs.zone === 'preview' && i === anchor ? ' is-preview' : '') + (S.press === it.id ? ' is-press' : '');
       row.style.width = '1200px'; row.style.height = PH_PITCH + 'px';
       row.style.transform = 'translate3d(0,' + (i * PH_PITCH) + 'px,0)';
@@ -1040,7 +1352,7 @@
     // One focus at a time: no plate while Home controls have focus. The Settings preview keeps a
     // half plate so the Focus choice is visible.
     plateState = !n || hs.zone === null ? '' : S.c.focus === 'glass' && rowFocus ? 'on-focus' : S.c.focus === 'glass' && hs.zone === 'preview' ? 'on-sel' : '';
-    renderPhotoPlate(items[anchor] ? items[anchor].id : '', items[anchor] ? listPlateWidth(items[anchor].id) : 360, PH_TOP + slot * PH_PITCH + (PH_PITCH - PH_PLATE_H) / 2, plateState);
+    renderPhotoPlate(items[anchor] ? items[anchor].id : '', items[anchor] ? listPlateBounds(items[anchor].id, rowFocus) : { left: 0, width: 360 }, PH_TOP + slot * PH_PITCH + (PH_PITCH - PH_PLATE_H) / 2, plateState);
     phEmpty.className = 'ph-empty' + (!n ? ' is-on' : '');
     setHTML(phEmpty, !n ? emptyHtml(hs) : '');
   }
@@ -1123,7 +1435,7 @@
     target.className += ' has-local-status';
     r = target.getBoundingClientRect(); sr = stage.getBoundingClientRect(); scale = sr.width / 1920 || 1;
     x = (r.left - sr.left) / scale; y = (r.top - sr.top) / scale; w = r.width / scale;
-    if (photoFree) { x = PH_LEFT + parseFloat(phPlates[photoPlateIndex].style.width) + 24; y += (r.height / scale - 28) / 2; w = 400; }
+    if (photoFree) { x = parseFloat(phPlates[photoPlateIndex].style.left) + parseFloat(phPlates[photoPlateIndex].style.width) + 24; y += (r.height / scale - 28) / 2; w = 400; }
     else y += target.getAttribute('data-action').indexOf('home.app.') === 0 ? 171 : 40;
     solid = /(?:^|\s)(?:u|btn|er-rm)(?:\s|$)/.test(target.className) && target.parentNode !== utilsEl && target.parentNode.className.indexOf('s-head') < 0;
     focusStatus.className = 'focus-status is-on' + (solid ? ' dark-ink' : '') + (photoFree ? ' photo-status' : '');
@@ -1138,6 +1450,7 @@
     }).join('');
   }
   var FRAMES = {
+    customize: customFrame, customizeItem: customFrame, customizeName: customFrame, customizeIcon: customFrame,
     apps: function () {
       return '<h2 class="s-title" data-slot="title"></h2><p class="s-sub" data-slot="sub"></p><div class="s-head" data-slot="head"></div>'
         + '<div class="grid-view" data-slot="view"><div class="grid-in" data-slot="grid"></div></div>'
@@ -1165,6 +1478,7 @@
     return '<span class="panel-content">' + appMark(a, 120, 72, 58) + '<span class="label">' + esc(a.name) + '</span></span><span class="state">' + state + '</span>';
   }
   var FILLS = {
+    customize: customFill, customizeItem: customFill, customizeName: customFill, customizeIcon: customFill,
     apps: function (t, el) {
       var f = t.f, items = appsItems(), n = items.length, rows = Math.ceil(n / COLS), vis = 3, row = Math.floor(f.i / COLS);
       setHTML(el.title, 'All apps');
@@ -1175,7 +1489,7 @@
       t.top = clamp(t.top, 0, Math.max(0, rows - vis));
       keyed(el.grid, items.map(function (id) { return { key: id, id: id }; }), function (tile, it, i) {
         var focus = f.zone === 'grid' && i === f.i;
-        setContent(tile, [it.id, app(it.id).name, onHome(it.id)].join('|'), function () { return gridTileHtml(it.id); });
+        setContent(tile, [appSignature(it.id), onHome(it.id)].join('|'), function () { return gridTileHtml(it.id); });
         tile.className = 'gt' + (focus ? ' is-focus' : '');
         tile.style.transform = 'translate3d(' + ((i % COLS) * GRID_COL) + 'px,' + (Math.floor(i / COLS) * GRID_ROW) + 'px,0)';
         tile.setAttribute('role', 'button'); tile.setAttribute('aria-label', app(it.id).name);
@@ -1206,7 +1520,7 @@
 
       keyed(el.home, H.map(function (id) { return { key: id, id: id }; }), function (row, it, i) {
         var a = app(it.id), here = f.zone === 'home' && i === f.i, lifted = !!t.lifted && i === f.i;
-        setContent(row, it.id, function () { return '<div class="er-name" role="button"><span class="panel-content"><span class="er-num"></span>' + smallMark(a) + '<span class="er-text">' + esc(a.name) + '</span><span class="er-move">' + icon('updown') + '</span></span></div><div class="er-rm" role="button"><span></span></div>'; });
+        setContent(row, appSignature(it.id), function () { return '<div class="er-name" role="button"><span class="panel-content"><span class="er-num"></span>' + smallMark(a) + '<span class="er-text">' + esc(a.name) + '</span><span class="er-move">' + icon('updown') + '</span></span></div><div class="er-rm" role="button"><span></span></div>'; });
         row.className = 'er' + (here ? ' is-active' : '') + (lifted ? ' is-lifted' : '');
         row.style.transform = 'translate3d(' + (lifted ? 16 : 0) + 'px,' + (editorHomeY(i) - t.homeTop) + 'px,0)';
         row.style.visibility = editorHomeY(i) >= t.homeTop && editorHomeY(i) + 72 <= t.homeTop + ED_VIEW ? 'visible' : 'hidden';
@@ -1243,7 +1557,7 @@
         before = before || it.y < t.top; afterRows = afterRows || rowEnd > t.top + ED_VIEW;
         if (it.sep) { setContent(row, 'sep|' + it.sep, function () { return esc(it.sep); }); row.className = 'eo-sep'; return; }
         j = list.indexOf(it.id); focus = f.zone === 'other' && j === f.j; a = app(it.id);
-        setContent(row, it.id, function () { return '<span class="panel-content">' + smallMark(a) + '<span class="eo-text">' + esc(a.name) + '</span><span class="eo-verb"></span></span>'; });
+        setContent(row, appSignature(it.id), function () { return '<span class="panel-content">' + smallMark(a) + '<span class="eo-text">' + esc(a.name) + '</span><span class="eo-verb"></span></span>'; });
         setHTML(row.querySelector('.eo-verb'), focus ? '<span class="verb' + (full ? ' is-off' : '') + '">' + (full ? 'Home is full' : 'Add to Home') + '</span>' : '');
         row.className = 'eo' + (focus ? ' is-focus' : '');
         row.setAttribute('role', 'button');
@@ -1527,7 +1841,7 @@
   }
   function iconsPending() {
     return Object.keys(markProbes).some(function (id) { return markProbes[id] === 'loading'; })
-      || Array.prototype.some.call(phRows.querySelectorAll('[data-native-icon]'), function (img) { return !img.complete; });
+      || Array.prototype.some.call(phRows.querySelectorAll('[data-native-icon], .mark-image'), function (img) { return !img.complete; });
   }
 
   /* ---------- Lifecycle and remote input ---------- */
@@ -1598,6 +1912,10 @@
   var heldKeys = {};
   document.addEventListener('keydown', function (ev) {
     var code = ev.keyCode, k = KEYS[code];
+    if (top().id === 'customizeName' && !ev.metaKey && !ev.ctrlKey && !ev.altKey && !k &&
+        typeof ev.key === 'string' && ev.key.length === 1) {
+      ev.preventDefault(); customEdit(top(), 'insert', ev.key); render(); return;
+    }
     if (code === 9) { ev.preventDefault(); return; }
     if (!k || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     ev.preventDefault();

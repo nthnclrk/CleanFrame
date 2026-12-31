@@ -1,0 +1,202 @@
+[
+  {
+    "id": "custom-tabler-device-tv",
+    "name": "Television",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/device-tv.svg",
+    "sourceSha256": "fcbb069dc3672dbb6dedfc197f3b67a67e69844b2a11f344a7ea54093f72b24f",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-device-desktop",
+    "name": "Monitor",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/device-desktop.svg",
+    "sourceSha256": "a18c2a33a20de14bacbff9df97b7896006fb166379da84eb12c304abbd803286",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-device-laptop",
+    "name": "Laptop",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/device-laptop.svg",
+    "sourceSha256": "ee2e8cb5bd3037acb91ddcafdf4eb1b75a229ed247d77b14afa0f1f9d74728e9",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-device-gamepad-2",
+    "name": "Gamepad",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/device-gamepad-2.svg",
+    "sourceSha256": "689922c6a0c99d2b1c963fbd585b0eefae9b3c032d14ff44b0dc0df9f627a23c",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-device-tablet",
+    "name": "Tablet",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/device-tablet.svg",
+    "sourceSha256": "aa8a85e350d1b1d69a0211f3789cc72fc2f75f92e6299e6fc579ab219ae58d72",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-device-mobile",
+    "name": "Phone",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/device-mobile.svg",
+    "sourceSha256": "a8157b4a51e1e85f5e082ff649787273f63cd6cab58c37b97c15a5adc80c585a",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-device-remote",
+    "name": "Remote",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/device-remote.svg",
+    "sourceSha256": "987f2a26f61bb2ce081fd7267200cc69bfbb2b72ea89f790bc7802fa4858f3dc",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-device-speaker",
+    "name": "Speaker",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/device-speaker.svg",
+    "sourceSha256": "ca365ea76720ae7719c305d245410213e0c7798308e48f2823efddd372eedffc",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-device-speaker-off",
+    "name": "Muted speaker",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/device-speaker-off.svg",
+    "sourceSha256": "af012bb120b2c4599c9bd95b09f90d11a77a24c4ffa9ad44182b475798fcbd66",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-device-projector",
+    "name": "Projector",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/device-projector.svg",
+    "sourceSha256": "c979dfc63a6e795f45c9e9cf438d636fba65314bde9f763fd9177d2a8dfac406",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-server",
+    "name": "Media server",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/server.svg",
+    "sourceSha256": "af8c0d7ba2fa9e64563141b0c56960258f159331cc6e1c3aa7af17b9c3575405",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-router",
+    "name": "Media box",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/router.svg",
+    "sourceSha256": "33e0cb4e089c4e687385f222bddbc4d834cab65e7c40f8a5908c3eb76cf8d3e7",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-disc",
+    "name": "Disc player",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/disc.svg",
+    "sourceSha256": "df0afdb44d3b3b48c4773e75cefbd7d1862ec65584411b83d4f418faf2f236ef",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-headphones",
+    "name": "Headphones",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/headphones.svg",
+    "sourceSha256": "46741db42b93649df342962b5d138946a84fc7d054d34ca7ce78621db1e93f75",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-device-usb",
+    "name": "USB",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/device-usb.svg",
+    "sourceSha256": "f4ec6509c44c9fb6a7115c00ff0c1f778edb2e79ad20f6584c2017aa63f7c222",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-cast",
+    "name": "Cast",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/cast.svg",
+    "sourceSha256": "73b2d7039ec1f4a5af3081ac6cd1ae8c3cd22b4dd7158feb1988a03cdc5bb405",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-device-desktop-analytics",
+    "name": "Computer",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/device-desktop-analytics.svg",
+    "sourceSha256": "8f7edd0e2b3e7f8acac5b851bb4852f7319c8b404ec4bd70daecc562301f90f7",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-radio",
+    "name": "Radio",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/radio.svg",
+    "sourceSha256": "037f6e6dde1b5aafe913060b763a77d428a096f0da5e0b35389ef6e3ddeea912",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-video",
+    "name": "Video",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/video.svg",
+    "sourceSha256": "205bc8d225cc07925d86f653d07b22c265ecabab18251a72f001d73232a9d9aa",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  },
+  {
+    "id": "custom-tabler-music",
+    "name": "Music",
+    "package": "@tabler/icons",
+    "version": "3.48.0",
+    "source": "https://github.com/tabler/tabler-icons/blob/v3.48.0/icons/outline/music.svg",
+    "sourceSha256": "223cd6fb311bb378b525a88126b1f6620aecbceba6c0139b4cc06c7e072ad2d5",
+    "packageLicense": "MIT",
+    "note": "Monochrome rendition."
+  }
+]

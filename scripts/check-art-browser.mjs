@@ -218,8 +218,8 @@ try {
   check('Fresh defaults include ESPN, Browser, HDMI 4 and antenna Live TV without Australian services', defaults.length === 7 && defaults[0] === 'livetv' && ['espn', 'browser', 'hdmi4'].every(id => defaults.includes(id)) && !defaults.includes('abciview') && !defaults.includes('sbs'));
   await p.screenshot({ path: out + 'home-defaults-public.png' });
   check('Home entries use ESPN PNG and original TV mark', await p.evaluate(() => {
-    const espn = document.querySelector('[data-action="home.app.espn"] .mk'), tv = document.querySelector('[data-action="home.app.livetv"] .mk');
-    return espn && tv && espn.style.webkitMaskImage.indexOf('espn.png') >= 0 && tv.style.webkitMaskImage.indexOf('livetv.svg') >= 0;
+    const espn = document.querySelector('[data-action="home.app.espn"] .mark-image'), tv = document.querySelector('[data-action="home.app.livetv"] .mark-image');
+    return espn && tv && espn.getAttribute('src').endsWith('espn.png') && tv.getAttribute('src').endsWith('livetv.svg');
   }));
   await p.screenshot({ path: out + 'home-defaults-list-public.png' });
   check('Home controls are Apps and Settings only', JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('#utils .u')].map(b => b.getAttribute('aria-label')))) === '["Apps","Settings"]');
