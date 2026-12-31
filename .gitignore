@@ -16,6 +16,10 @@ __pycache__/
 *.pem
 *.key
 *.csr
+*.cer
+*.crt
+sdk.info
+token.json
 profiles.xml
 session.json
 certificate-password.txt

@@ -11,11 +11,12 @@ On a machine that has `forge-bs`, run builds and checks through it from the proj
 ```sh
 forge-bs run --on linux -- 'pnpm install --frozen-lockfile && pnpm check'
 forge-bs run --on linux -- python3 -B scripts/test-tools.py
-forge-bs run --on linux --env CLEANFRAME_PUBLIC_FONTS=1 -- 'pnpm install --frozen-lockfile && pnpm check:browser'
+forge-bs run --on linux --env CLEANFRAME_PUBLIC_FONTS=1 --out dist/forge-qa -- 'pnpm install --frozen-lockfile && { rc=0; pnpm check:browser || rc=$?; cp -R .local/qa/. "$BS_OUT_DIR"; exit $rc; }'
+forge-bs run --on linux --reserve quiet --env CLEANFRAME_PUBLIC_FONTS=1 --out dist/forge-performance -- 'pnpm install --frozen-lockfile && { rc=0; pnpm check:performance || rc=$?; cp -R .local/qa/performance/. "$BS_OUT_DIR"; exit $rc; }'
 forge-bs run --on linux --out dist/forge-export -- 'python3 scripts/export-public.py && cp dist/CleanFrame-public-unsigned.wgt dist/public-export.json dist/LICENSE dist/THIRD_PARTY_NOTICES.md "$BS_OUT_DIR"'
 ```
 
-The `pnpm` commands need Node.js and the pnpm version pinned in `package.json` on the build machine, and `check:browser` also needs Google Chrome. `pnpm check:public` reads Git history, so it cannot run there; run it in the Git checkout. Device commands (`tv:*`) are not checks.
+The `pnpm` commands need Node.js and the pnpm version pinned in `package.json` on the build machine, and the browser and performance checks also need Google Chrome. Send the performance check only when `forge-bs status` shows nothing waiting for Linux, because it reserves the whole machine. `pnpm check:public` reads Git history, which is never sent: it is the one check to run directly in a full Git checkout, and CI runs it too. Real signing (`pnpm package`) also stays off the build machine. Device commands (`tv:*`) are not checks.
 
 Browser/repository tasks do not authorise device access. Read `docs/tv-status.md` before compatibility claims and `docs/agent-tv-setup-guide.md` before a new TV setup. An explicit device task is required even for queries that stage a helper. Announce any installation, app launch or restart; confirm visible results with the owner. Treat native Home/startup writes as a separate task with explicit authority and an exact-value recovery baseline.
 
