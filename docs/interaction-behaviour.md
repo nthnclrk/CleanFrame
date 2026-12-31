@@ -1,5 +1,9 @@
 # Interaction behaviour — 0.7.0
 
+## Opening
+
+At launch Home is laid out unseen on a dark screen and put up in one step, with nothing moving or popping in afterwards. It waits for the Art photo, for the TV to report its connected inputs (when an HDMI entry depends on them) and for the app icons, but never longer than 1.2 seconds. Whatever is still missing then follows on its own; a first photo fades in. The clock keeps its place while a first weather reading is on its way.
+
 ## Home
 
 - Home is a single List layout. Up/Down scrolls the apps without wrapping. Right enters the right-hand controls (Lights and Cameras when configured, then Apps and Settings) at whichever one is level with the focused row. Up/Down moves between the controls. Left or Back returns to the selected app. With Glass focus, only one control shows focus: the list row has no plate while a control is focused. Seven apps fit before the list fades at both ends as it scrolls. The clock uses the same face and weight as the app names.
@@ -12,7 +16,7 @@
 
 ## Settings and appearance
 
-Settings has three rows: **Apps on Home** (the membership and arrangement editor), **Visual** and **Samsung Home**. Samsung Home is an action: OK opens Samsung's Home screen directly. The background is always the Art Mode photo, and all text uses the TV's system font, One UI Sans (`FONT_STACK`). Visual uses a two-pane screen with visible choices on the left and the committed Home preview on the right.
+Settings has four rows: **Apps on Home** (the membership and arrangement editor), **Visual**, **Artwork** (brightness, menu contrast and colour of the Art photo) and **Samsung Home**. Samsung Home is an action: OK opens Samsung's Home screen directly. The background is always the Art Mode photo, and all text uses the TV's system font, One UI Sans (`FONT_STACK`). Visual uses a two-pane screen with visible choices on the left and the committed Home preview on the right.
 
 | Visual row | Choices |
 | --- | --- |
@@ -79,7 +83,7 @@ The launcher stores appearance, Home order, recently removed apps and the last l
 
 The Art Mode photo is the only Home background. Saved Light, Dark, Photo or gallery backgrounds load as Art Mode. Retired fields (`wallpaper`, `mode`, `wall`, `material`, `font`) are accepted when reading old preferences and dropped on the next write.
 
-Art Mode reads the last-good app-private image before asynchronously refreshing on visible Home lifecycle events. Arrow-key navigation performs no networking, and hidden startup does not poll. After Home has been shown, a hidden Home waits for the Art photo to change and installs a new one out of sight, so Home comes back showing it. Back, hiding, failed loads and preference-write failures keep the previous completed appearance. If no image has ever been cached, startup uses an inline neutral background while the bridge is unavailable. After the first frost is made, later launches show a small stored preview of the photo at once while the full image decodes. Art photos use outlined text, a static frosted Glass focus and a frosted copy of the photo behind panels (480×270 with a one-time canvas blur, stored across launches). [Setup and cache details](art-mode-wallpaper.md) include physical checks still required.
+Art Mode reads the last-good app-private image before asynchronously refreshing on visible Home lifecycle events. Arrow-key navigation performs no networking, and hidden startup does not poll. After Home has been shown, a hidden Home waits for the Art photo to change and installs a new one out of sight, so Home comes back showing it. Back, hiding, failed loads and preference-write failures keep the previous completed appearance. If no image has ever been cached, startup uses an inline neutral background while the bridge is unavailable. Art photos use outlined text, a static frosted Glass focus and a frosted copy of the photo behind panels (480×270 with a one-time canvas blur, stored across launches). [Setup and cache details](art-mode-wallpaper.md) include physical checks still required.
 
 ## Live TV
 

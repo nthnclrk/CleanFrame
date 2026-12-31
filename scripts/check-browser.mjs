@@ -812,7 +812,7 @@ try {
       await p.route('https://api.open-meteo.com/**', r => r.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify({ current: { temperature_2m: 54.4, weather_code: 2, is_day: 1 } }) }));
     });
     check('The clock shows by default without weather', await current.evaluate(() => !!document.querySelector('#caption .clock') && !document.querySelector('#caption .weather')));
-    await look({ clock: 'weather' }); await current.waitForFunction(() => document.querySelector('#caption .weather'));
+    await look({ clock: 'weather' }); await current.waitForFunction(() => document.querySelector('#caption .weather:not(.is-waiting)'));
     check('With weather shows the temperature and an icon beside the clock', await current.evaluate(() => /54°/.test(document.querySelector('#caption .weather').textContent) && !!document.querySelector('#caption .weather svg')));
     await look({ clock: 'off' });
     check('Clock Off hides the clock and weather', await current.evaluate(() => !document.querySelector('#caption .clock')));
@@ -824,6 +824,20 @@ try {
     });
     await look({ clock: 'weather' }); await current.waitForTimeout(200);
     check('A stale reading is not shown when the weather service is down', await current.evaluate(() => !!document.querySelector('#caption .clock') && !document.querySelector('#caption .weather')));
+    // The first reading lands after Home is up: the time keeps its place whatever the temperature is.
+    for (const degrees of [7, 54, -4]) {
+      await closePage();
+      let answer; const asked = new Promise(ok => { answer = ok; });
+      await page({ seed: baseline({ look: { clock: 'weather' } }), settleNetwork: false }, async p => {
+        await p.addInitScript(() => localStorage.setItem('cleanframe.weather.v1', JSON.stringify({ lat: 40.4, lon: -82.48, unit: 'f' })));
+        await p.route('https://api.open-meteo.com/**', async r => { await asked; await r.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify({ current: { temperature_2m: degrees, weather_code: 2, is_day: 1 } }) }); });
+      });
+      const left = () => current.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.clock').firstChild); return Math.round(r.getBoundingClientRect().left); });
+      const before = await current.evaluate(() => !!document.querySelector('.weather.is-waiting')) && await left();
+      answer();
+      await current.waitForFunction(() => document.querySelector('#caption .weather:not(.is-waiting)'));
+      check('The time does not move when the first reading is ' + degrees + '°', before !== false && Math.abs(await left() - before) <= 1, { before, after: await left() });
+    }
     await closePage(); await page({ seed: baseline({ look: { clock: 'weather' } }) });
     check('Without a location the weather choice is not offered', await current.evaluate(() => { ShoreQA.scene('appearance'); return !document.querySelector('[data-action="choice.clock.weather"]') && !!document.querySelector('[data-action="choice.clock.off"]'); }));
     check('A saved With weather choice without a location shows and ticks Clock', await current.evaluate(() => ShoreQA.state().look.clock === 'time' && !!document.querySelector('[data-action="choice.clock.time"][aria-checked="true"]')));

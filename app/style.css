@@ -29,6 +29,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 .photo{position:absolute;left:0;top:0;width:1920px;height:1080px;max-width:none;object-fit:cover;object-position:50% 50%}
 .is-sheet .home,.is-sheet .bg{visibility:hidden}
 
+/* Opening: Home is laid out unseen and put up in one step (openHome in main.js). */
+.stage.is-opening *{transition:none!important;animation:none!important}
+.stage.is-opening .scene{opacity:0}
+/* A first photo that comes after Home is up (a new or first Art photo) fades in. */
+.photo.is-arriving{animation:photo-in 420ms linear}
+@keyframes photo-in{from{opacity:0}to{opacity:1}}
+
 /* Caption: the clock, and the full name of a shortened app label */
 .caption{position:absolute;left:100px;top:40px;display:flex;flex-direction:column;max-width:1040px}
 .clock{font-size:48px;line-height:64px;font-weight:500;letter-spacing:-1.5px;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.22)}
@@ -403,6 +410,7 @@ html.is-avplay .sheet-bg,html.is-avplay .sheet-veil,html.is-avplay .cams{visibil
 html.is-avplay .scene{background:transparent!important}
 .avplayer{position:fixed;left:0;top:0;width:1px;height:1px;z-index:-1}
 /* Weather sits beside the clock in the same face, a step lighter. */
-.clock .weather{display:inline-flex;align-items:center;margin-left:22px;opacity:.86}
+.clock .weather{display:inline-flex;align-items:center;justify-content:flex-end;min-width:2.5em;margin-left:22px;opacity:.86}
+.clock .weather.is-waiting{visibility:hidden}
 .clock .weather .ico{width:.78em;height:.78em;stroke-width:1.7;margin-right:8px}
 

@@ -14,7 +14,7 @@ const seed = { look: { bg: 'photo', wall: 'misty', source: 'art', layout: 'dock'
 const out = root + '.local/qa/'; mkdirSync(out, { recursive: true });
 let preview, p;
 const checks = [], pageErrors = [];
-function check(name, condition) { assert.ok(condition, name); checks.push(name); console.log(name); }
+function check(name, condition, detail) { assert.ok(condition, name + (detail ? ": " + JSON.stringify(detail).slice(0, 2500) : "")); checks.push(name); console.log(name); }
 const state = () => p.evaluate(() => ShoreQA.state());
 const ready = () => p.waitForFunction(() => ShoreQA.ready());
 const act = action => p.evaluate(action => ShoreQA.activate(action), action);
@@ -24,25 +24,40 @@ async function fresh(options = {}) {
   if (p) await p.close();
   p = await preview.browser.newPage({ viewport: { width: 1920, height: 1080 } });
   p.on('pageerror', error => pageErrors.push(error.message));
-  await p.addInitScript(({ seed, hidden }) => {
+  await p.addInitScript(({ seed, hidden, tv }) => {
     if (!sessionStorage.getItem('seeded')) { localStorage.setItem('cleanframe.home.v1', JSON.stringify(seed)); sessionStorage.setItem('seeded', '1'); }
     window.__hidden = !!hidden;
     Object.defineProperty(document, 'hidden', { get: () => window.__hidden });
     window.__visibility = value => { window.__hidden = value; document.dispatchEvent(new Event('visibilitychange')); };
     const save = Storage.prototype.setItem;
     window.__failWrites = false;
-    // Every photo Home puts up, in order: the shown revision, or 'preview' while a softened preview is up.
+    // Every photo Home puts up, in order. Also what a viewer sees, frame by frame, once Home is up: any
+    // later change is something popping in or moving.
+    window.__seen = [];
     window.__shownLog = [];
     (function watch() {
       try {
         const st = window.ShoreQA && ShoreQA.state(), photo = document.getElementById('photo'), rev = st && st.shown && st.shown.artRevision || null;
-        const entry = photo && /\bis-preview\b/.test(photo.className) ? 'preview' : String(rev), log = window.__shownLog;
+        const entry = String(rev), log = window.__shownLog;
         if (log[log.length - 1] !== entry) log.push(entry);
+        const scene = document.getElementById('scene');
+        if (window.ShoreQA && ShoreQA.state && scene && getComputedStyle(scene).opacity !== '0') {
+          const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); };
+          const time = document.querySelector('.clock') && document.createRange(); if (time) time.selectNodeContents(document.querySelector('.clock').firstChild);
+          const view = JSON.stringify({ photo: photo.complete && photo.naturalWidth > 0 && photo.src.slice(0, 5) !== 'data:', filter: getComputedStyle(photo).filter, at: box(photo) + getComputedStyle(photo).transform,
+            time: time && box(time), rows: [...document.querySelectorAll('#phRows .ph-row')].map(e => e.getAttribute('data-action') + box(e)),
+            plate: box(document.querySelector('.ph-plate.is-current')) }), seen = window.__seen;
+          if (!seen.length || seen[seen.length - 1].view !== view) seen.push({ t: Math.round(performance.now()), view });
+        }
       } catch (e) { /* Not started yet. */ }
       requestAnimationFrame(watch);
     })();
     Storage.prototype.setItem = function (key, value) { if (__failWrites && key === 'cleanframe.home.v1') throw Error('Synthetic storage failure'); return save.call(this, key, value); };
-  }, { seed: options.seed || seed, hidden: options.hidden });
+    if (tv) {
+      // A TV that reports its inputs a moment after launch.
+      window.tizen = { tvwindow: { setSource() {} }, systeminfo: { getPropertyValue: (name, ok) => setTimeout(() => ok({ connected: [{ type: 'HDMI', number: 2 }], disconnected: [{ type: 'HDMI', number: 4 }] }), tv.inputsMs) } };
+    }
+  }, { seed: options.seed || seed, hidden: options.hidden, tv: options.tv });
   let heldReady;
   const whenHeld = new Promise(resolve => { heldReady = resolve; });
   const image = options.image || jpeg, imageSize = jpegSize(image);
@@ -54,6 +69,7 @@ async function fresh(options = {}) {
     if (url.pathname === '/art/wait.json') { fixture.waits.push(route); return; }
     if (fixture.failed) { await route.abort('failed'); return; }
     const headers = { 'Access-Control-Allow-Origin': '*' };
+    if (fixture.delay) await new Promise(r => setTimeout(r, fixture.delay[/image/.test(url.pathname) ? 'image' : url.search ? 'quick' : 'full'] || 0));
     // ?quick=1 names the photo only; the full read also carries Art's picture settings.
     if (url.pathname === '/current.json') await route.fulfill({ headers, contentType: 'application/json', body: JSON.stringify({ revision: fixture.revision, contentId: 'MY_TEST', imageUrl: '/art/' + fixture.revision + '/image.jpg', ...imageSize, ...(url.search ? {} : { look: { brightness: 5, colorTemperature: 5 } }) }) });
     else await route.fulfill({ headers, contentType: 'image/jpeg', body: fixture.corrupt ? Buffer.from('corrupted JPEG') : image });
@@ -95,23 +111,48 @@ try {
   check('IndexedDB last-good JPEG renders immediately after reload while offline', (await state()).shown.artRevision === first && (await state()).committed.source === 'art');
   await p.waitForFunction(() => !FrameArt.status().refreshing);
   check('Failed async refresh keeps the cached appearance', (await state()).shown.artRevision === first);
-  // A photo whose frost was kept from an older build (no tagged preview yet) gets its preview made once.
   f.failed = false;
-  await p.evaluate(() => localStorage.removeItem('cleanframe.art.preview.v2'));
-  await p.reload(); await p.waitForFunction(revision => window.ShoreQA && window.FrameArt && ShoreQA.state().shown && ShoreQA.state().shown.artRevision === revision && !FrameArt.status().refreshing, first);
-  check('A kept frost without a tagged preview gets its preview made once', await p.evaluate(revision => !!FrameArt.preview(revision) && !FrameArt.preview('b'.repeat(64)), first));
-  // Cold start, saved photo still current: its softened preview covers the decode, then the photo itself.
+  // Cold start, saved photo still current: only that photo.
   await p.reload(); await p.waitForFunction(revision => window.ShoreQA && window.FrameArt && ShoreQA.state().shown && ShoreQA.state().shown.artRevision === revision && !FrameArt.status().refreshing, first);
   await p.waitForTimeout(100);
   let log = await p.evaluate(() => __shownLog.filter(e => e !== 'null'));
-  check('A cold start with the saved photo still current shows only that photo, its preview first', log.every(e => e === first || e === 'preview') && log[log.length - 1] === first && !(await p.evaluate(() => document.getElementById('photo').classList.contains('is-preview'))));
-  // Cold start after the Art photo changed: the new photo comes up directly, never the saved old one or its preview.
+  check('A cold start with the saved photo still current shows only that photo', JSON.stringify(log) === JSON.stringify([first]), log);
+  // Cold start after the Art photo changed: the new photo comes up directly, never the saved old one.
   f.revision = second;
   await p.reload(); await p.waitForFunction(revision => window.ShoreQA && window.FrameArt && ShoreQA.state().shown && ShoreQA.state().shown.artRevision === revision && !FrameArt.status().refreshing, second);
   await p.waitForTimeout(100);
   log = await p.evaluate(() => __shownLog.filter(e => e !== 'null'));
-  check('A cold start after the Art photo changed never shows the old photo or its preview', JSON.stringify(log) === JSON.stringify([second]), log);
+  check('A cold start after the Art photo changed never shows the old photo', JSON.stringify(log) === JSON.stringify([second]), log);
   f.revision = first;
+  // Opening Home with the TV's own delays: the bridge's quick answer, its slower picture settings, and
+  // inputs reported after launch. One complete picture, and nothing changes after it.
+  const home = ['livetv', 'hdmi2', 'netflix', 'hdmi4', 'youtube'];
+  const views = async () => (await p.evaluate(() => __seen)).map(s => ({ t: s.t, ...JSON.parse(s.view) }));
+  const tv = await fresh({ seed: { ...seed, home }, tv: { inputsMs: 120 } });
+  await p.waitForFunction(revision => ShoreQA.state().shown.artRevision === revision && !FrameArt.status().refreshing && localStorage.getItem('cleanframe.art.frost.v1'), first);
+  tv.delay = { quick: 40, full: 800 };
+  await p.reload(); await ready(); await p.waitForTimeout(1300);
+  let seen = await views();
+  check('Home opens once, complete: photo, connected inputs, clock and focus, and nothing moves after', seen.length === 1 && seen[0].photo && seen[0].rows.length === 4 && !/blur/.test(seen[0].filter), seen);
+  // A bridge that is up but not answering: the saved photo comes up without it, still in one step.
+  tv.delay = { quick: 2500, full: 2500 };
+  await p.reload(); await ready(); await p.waitForTimeout(400);
+  seen = await views();
+  check('A slow bridge does not hold Home back or leave it without its photo', seen.length === 1 && seen[0].photo && seen[0].t < 1500, seen);
+  // The Art photo changed while CleanFrame was closed and takes a while: Home does not stay blank for it.
+  tv.delay = { quick: 40, full: 800, image: 2000 }; tv.revision = second;
+  await p.reload(); await p.waitForFunction(revision => window.ShoreQA && ShoreQA.state && ShoreQA.state().shown && ShoreQA.state().shown.artRevision === revision, second);
+  await p.waitForTimeout(100);
+  seen = await views();
+  check('A slow new photo leaves Home usable, never shows the old one, and fades in without moving anything', seen.length === 2 && !seen[0].photo && seen[0].t < 1700 && seen[1].photo && JSON.stringify([seen[0].rows, seen[0].time]) === JSON.stringify([seen[1].rows, seen[1].time]) && !(await p.evaluate(rev => __shownLog.includes(rev), first)) && await p.evaluate(() => document.getElementById('photo').classList.contains('is-arriving')), seen);
+  // A damaged stored frost costs neither the photo nor the frost: it is made again.
+  tv.delay = null; tv.revision = second;
+  await p.evaluate(() => { const f = JSON.parse(localStorage.getItem('cleanframe.art.frost.v1')); f.frost = 'data:image/jpeg;base64,AAAA'; localStorage.setItem('cleanframe.art.frost.v1', JSON.stringify(f)); });
+  await p.reload(); await ready(); await p.waitForTimeout(200);
+  check('A damaged stored frost does not keep the photo off Home and is made again', (await state()).shown.artRevision === second && (await views()).every(v => v.photo) && await p.evaluate(() => document.getElementById('sheetBg').naturalWidth === 480 && JSON.parse(localStorage.getItem('cleanframe.art.frost.v1')).frost.length > 100));
+  // Inputs that are never reported do not keep Home closed.
+  await fresh({ seed: { ...seed, home }, tv: { inputsMs: 60000 } });
+  check('Inputs the TV never reports do not hold Home back', (await views())[0].t < 1700, await views());
   const bad = await fresh({ corrupt: true });
   await p.waitForFunction(() => !ShoreQA.state().pending && !FrameArt.status().refreshing);
   check('A corrupt JPEG at startup installs no Art bundle and writes no preference', bad.calls.includes('/art/' + first + '/image.jpg') && !(await state()).shown.artRevision && (await state()).writes === 0 && !(await artImages()).some(src => src.startsWith('blob:')));

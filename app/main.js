@@ -90,6 +90,7 @@
     shown: null, pending: null, lookError: null, bundleKey: null, reflow: false
   };
   var scroll = { photo: 0 };
+  var opening = { done: false, photo: false, timer: 0 };
   var homeSources = { active: false, loaded: false, ports: {}, request: 0, stop: null };
   function pick(v, list, fallback) {
     v = String(v || '').toLowerCase();
@@ -108,6 +109,8 @@
   function hdmiPort(id) { var a = app(id); return a && a.source && a.port || 0; }
   /* HDMI entries show while their input is connected, or always when Inputs on Home is Always. */
   function visibleHome() { return S.c.home.filter(function (id) { var p = hdmiPort(id); return !p || S.c.inputs === 'always' || homeSources.ports[p]; }); }
+  // HDMI entries whose inputs the TV has not reported yet: their rows would push the others down.
+  function inputsPending() { return !homeSources.loaded && S.c.inputs !== 'always' && S.c.home.some(hdmiPort); }
   function syncHomeSources() {
     var eligible = !document.hidden && top().id === 'home' && S.c.inputs !== 'always' && S.c.home.some(hdmiPort), token, events = 0, initialEvents;
     if (!eligible) {
@@ -125,6 +128,7 @@
       var ports = {}; homeSources.loaded = true;
       if (!err) inputs.forEach(function (input) { if (input.connected) ports[input.number] = true; });
       if (JSON.stringify(ports) !== JSON.stringify(homeSources.ports)) { homeSources.ports = ports; ensureSel(); render(); }
+      openHome();
     }
     homeSources.stop = FrameDevice.watchSources(function (inputs) { events++; accept(null, inputs); });
     initialEvents = events;
@@ -149,10 +153,11 @@
   function probeMark(id) {
     if (markProbes[id]) return;
     var im = new Image(); markProbes[id] = 'loading';
-    im.onload = function () { markProbes[id] = 'ok'; };
+    im.onload = function () { markProbes[id] = 'ok'; openHome(); };
     im.onerror = function () {
       markProbes[id] = 'bad';
       Array.prototype.forEach.call(document.querySelectorAll('[data-mark="' + id + '"]'), function (el) { el.className += ' is-bad'; });
+      openHome();
     };
     im.src = markSource(id);
   }
@@ -220,8 +225,8 @@
     el.innerHTML = renderContent();
     el._sig = sig;
     Array.prototype.forEach.call(el.querySelectorAll('[data-native-icon]'), function (img) {
-      function ready() { img.parentNode.classList.add('has-native-icon'); }
-      function failed() { img.style.display = 'none'; img.parentNode.classList.remove('has-native-icon'); }
+      function ready() { img.parentNode.classList.add('has-native-icon'); openHome(); }
+      function failed() { img.style.display = 'none'; img.parentNode.classList.remove('has-native-icon'); openHome(); }
       img.onload = ready; img.onerror = failed;
       if (img.complete) { if (img.naturalWidth) ready(); else failed(); }
     });
@@ -837,7 +842,7 @@
     clearTimeout(artworkPreviewTimer); artworkPreviewTimer = null;
     art = artworkPreviewValues(t);
     window.FrameArt.setAppearance(art.artBrightness, art.artColor);
-    stage.className = 'stage bg-photo source-art l-list f-' + S.c.focus + ' a-' + S.c.apps + ' u-' + S.c.controls + ' art-contrast-' + art.artContrast + ' at-' + t.id + (sheet ? ' is-sheet' : '') + (S.reflow ? ' is-reflow' : '') + (S.rapid ? ' is-rapid' : '');
+    stage.className = 'stage bg-photo source-art l-list f-' + S.c.focus + ' a-' + S.c.apps + ' u-' + S.c.controls + ' art-contrast-' + art.artContrast + ' at-' + t.id + (sheet ? ' is-sheet' : '') + (S.reflow ? ' is-reflow' : '') + (S.rapid ? ' is-rapid' : '') + (opening.done ? '' : ' is-opening');
     if (!sheet) renderHome(t);
     renderSheet(t, sheet);
     renderAppearance(t);
@@ -875,7 +880,7 @@
     if (!w || typeof w.lat !== 'number' || typeof w.lon !== 'number' || Math.abs(w.lat) > 90 || Math.abs(w.lon) > 180) return null;
     return { lat: Math.round(w.lat * 100) / 100, lon: Math.round(w.lon * 100) / 100, unit: w.unit === 'c' ? 'c' : 'f' };
   }
-  var weatherNow = null, weatherAt = 0, weatherBusy = false;
+  var weatherNow = null, weatherAt = 0, weatherBusy = false, weatherFailed = false;
   try { weatherNow = JSON.parse(localStorage.getItem('cleanframe.weather.last')); } catch (e) { weatherNow = null; }
   function weatherKind(code) {
     return code === 0 || code === 1 ? 'clear' : code === 2 ? 'partly' : code === 3 ? 'cloud' : code === 45 || code === 48 ? 'fog' : code >= 95 ? 'storm' : (code >= 71 && code <= 77) || code === 85 || code === 86 ? 'snow' : code >= 51 ? 'rain' : 'cloud';
@@ -885,7 +890,7 @@
     if (!WEATHER || weatherBusy || S.c.clock !== 'weather' || document.hidden || Date.now() - weatherAt < 20 * 60000) return;
     weatherBusy = true;
     // A failed read is retried after 90 s (for example when the TV wakes before Wi-Fi is up).
-    function failed() { weatherBusy = false; weatherAt = Date.now() - 20 * 60000 + 90000; }
+    function failed() { weatherBusy = false; weatherAt = Date.now() - 20 * 60000 + 90000; if (!weatherFailed) { weatherFailed = true; render(); } }
     url = 'https://api.open-meteo.com/v1/forecast?latitude=' + WEATHER.lat + '&longitude=' + WEATHER.lon + '&current=temperature_2m,weather_code,is_day&temperature_unit=' + (WEATHER.unit === 'c' ? 'celsius' : 'fahrenheit');
     try {
       xhr = new window.XMLHttpRequest(); xhr.open('GET', url, true); xhr.timeout = 8000;
@@ -893,7 +898,7 @@
         var c;
         try { c = JSON.parse(xhr.responseText).current; } catch (e) { c = null; }
         if (xhr.status !== 200 || !c || typeof c.temperature_2m !== 'number' || typeof c.weather_code !== 'number') { failed(); return; }
-        weatherBusy = false; weatherAt = Date.now();
+        weatherBusy = false; weatherFailed = false; weatherAt = Date.now();
         weatherNow = { temp: Math.round(c.temperature_2m), kind: weatherKind(c.weather_code), day: c.is_day !== 0, at: Date.now() };
         try { localStorage.setItem('cleanframe.weather.last', JSON.stringify(weatherNow)); } catch (e) { /* Memory only. */ }
         render();
@@ -904,8 +909,11 @@
   }
   function weatherHtml() {
     // A reading older than three hours (or with no time) is not shown: stale weather misleads.
-    if (!WEATHER || !weatherNow || typeof weatherNow.temp !== 'number' || !SVG['wx-' + weatherNow.kind] || !(Date.now() - weatherNow.at < 3 * 3600000)) return '';
-    var kind = weatherNow.kind === 'clear' && !weatherNow.day ? 'night' : weatherNow.kind;
+    var known = weatherNow && typeof weatherNow.temp === 'number' && SVG['wx-' + weatherNow.kind], fresh = known && Date.now() - weatherNow.at < 3 * 3600000, kind;
+    if (!WEATHER || !fresh && weatherFailed) return '';
+    // Its place is held, unseen, until the first reading lands, so the time does not move when it does.
+    if (!fresh) return '<span class="weather is-waiting" aria-hidden="true">' + icon('wx-cloud') + '<span class="weather-temp">' + (known ? weatherNow.temp : 50) + '°</span></span>';
+    kind = weatherNow.kind === 'clear' && !weatherNow.day ? 'night' : weatherNow.kind;
     return '<span class="weather">' + icon('wx-' + kind) + '<span class="weather-temp">' + weatherNow.temp + '°</span></span>';
   }
   function renderCaption(t, hs) {
@@ -1278,11 +1286,6 @@
     else { im.onload = ready; im.onerror = function () { finish(false); }; }
   }
   function swapImg(k, im) { var old = IMG[k]; if (old === im) return; im.style.cssText = old.style.cssText; if (old.id) im.id = old.id; old.parentNode.replaceChild(im, old); IMG[k] = im; }
-  function showPreview(revision) {
-    var src = revision && window.FrameArt.preview(revision), im = IMG.photo;
-    if (!src || im.getAttribute('src')) return;
-    im.src = src; im.className = 'photo is-preview';
-  }
   function bundleKey() { return 'art|' + (artRecord ? artRecord.revision : 'none'); }
   /* The Art photo and the sheet backdrop swap together once both copies are ready. */
   function loadBundle(token, done, startup) {
@@ -1299,20 +1302,24 @@
     });
     /* Cold start: ask the bridge which photo is current before showing any. The saved copy is shown only
        when it still is (or the bridge is down or slow), so a photo changed since the last launch comes up
-       directly instead of after the old one. The softened preview of that same photo covers the decode. */
+       directly instead of after the old one. */
     function askFirst() {
-      var settled = false, cached = null, wait = null;
-      // The saved copy loads alongside the bridge read; once it is in, the bridge gets 3 s more before the
-      // saved copy is shown (8 s with nothing saved, when the neutral placeholder would be all there is).
+      var settled = false, cached = null, wait = null, answer = null;
+      // The saved copy loads alongside the bridge read, which takes 10-40 ms on the TV. Once the copy is in, a
+      // bridge that has not answered gets 600 ms more before it is shown. With nothing saved, or a different
+      // photo on its way, there is nothing right to show yet: Home comes up without one and the photo follows.
       window.FrameArt.load(function (c) {
         cached = c;
-        if (!settled) wait = setTimeout(function () { settle(null); }, c ? 3000 : 8000);
+        holdFor(answer && c && c.revision !== answer ? null : c);
       });
+      function holdFor(copy) {
+        clearTimeout(wait);
+        if (!settled) wait = setTimeout(function () { settle(null); }, copy ? 600 : 8000);
+      }
       function settle(fresh) {
         if (settled) return; settled = true; clearTimeout(wait);
         if (token !== lookToken) return;
         artRecord = fresh || cached || null;
-        showPreview(artRecord && artRecord.revision);
         build(artRecord ? artRecord.url : ART_NEUTRAL);
       }
       // Counts as this launch's refresh: the one Home starts after the first install is skipped (5 s
@@ -1326,12 +1333,14 @@
         artRecord = fresh;
         if (top().id !== 'home' || S.pending) { artInstallCancelled = true; return; }
         setLook({}, { transient: true });
-      }, function (m) { if (!settled && token === lookToken) showPreview(m.revision); });
+      }, function (m) { answer = m.revision; if (cached && cached.revision !== answer) holdFor(null); });
     }
     function build(artURL) {
-      var imgs = { photo: makeImg('photo', artURL), bg: makeImg('sheet-bg', artURL) }, keys = Object.keys(imgs), left = keys.length, allOk = true;
       var key = bundleKey(), revision = artRecord ? artRecord.revision : null;
+      var frost = savedFrost(revision), imgs = { photo: makeImg('photo', artURL), bg: makeImg('sheet-bg', frost || artURL) }, keys = Object.keys(imgs), left = keys.length, allOk = true;
       keys.forEach(function (k) { whenReady(imgs[k], function (ok) {
+        // A damaged stored frost never costs the photo: it is dropped here and made again (frostSheet).
+        if (!ok && k === 'bg' && frost) { try { localStorage.removeItem(FROST_KEY); } catch (e) { /* Made again anyway. */ } ok = true; }
         allOk = allOk && ok;
         if (--left || token !== lookToken) return;
         done(allOk ? { key: key, imgs: imgs, artRevision: revision, artURL: artURL } : null);
@@ -1340,6 +1349,7 @@
   }
   function installBundle(bundle, look) {
     if (bundle) {
+      if (opening.done && bundle.artRevision && !document.hidden && !(S.shown && S.shown.artRevision)) bundle.imgs.photo.className = 'photo is-arriving';
       Object.keys(bundle.imgs).forEach(function (k) { swapImg(k, bundle.imgs[k]); });
       S.bundleKey = bundle.key;
     }
@@ -1349,31 +1359,25 @@
   }
   /* Sheets (Settings, Apps, Leave, ...) sit on a frosted copy of the Art
      photo so they feel like the same place. Made once per photo (and kept across launches),
-     never on navigation:
-     - frost: a 480x270 copy with a real Gaussian blur (canvas filter), so its upscale is smooth;
-       where canvas filters are missing, a halving-then-doubling ladder approximates the blur.
-     - preview: a small unblurred JPEG kept in localStorage so the next launch shows the photo
-       at once instead of the stage colour while the 4K image decodes. */
+     never on navigation: a 480x270 copy with a real Gaussian blur (canvas filter), so its upscale
+     is smooth; where canvas filters are missing, a halving-then-doubling ladder approximates it. */
   var frostFor = '', frostURL = '', FROST_KEY = 'cleanframe.art.frost.v1';
   function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function savedFrost(rev) {
+    var saved = null;
+    try { saved = rev && JSON.parse(localStorage.getItem(FROST_KEY)); } catch (e) { saved = null; }
+    return saved && saved.rev === rev && /^data:image\/jpeg;base64,/.test(saved.frost || '') ? saved.frost : '';
+  }
   function frostSheet() {
     var im = IMG.photo, src = im && im.src, base, out, ctx, w, h, step, next;
     if (!src || !im.naturalWidth) { IMG.bg.className = 'sheet-bg'; return; }
-    var rev = S.shown && S.shown.artRevision || src, saved = null;
+    var rev = S.shown && S.shown.artRevision || src;
     if (rev !== frostFor && src.indexOf('data:') !== 0) {
-      frostFor = rev; frostURL = '';
-      // Same Art photo as last launch: reuse the stored frost; no 4K draw or encode on startup.
-      try { saved = JSON.parse(localStorage.getItem(FROST_KEY)); } catch (e) { saved = null; }
-      if (saved && saved.rev === rev && /^data:image\/jpeg;base64,/.test(saved.frost || '')) {
-        frostURL = saved.frost;
-        // A frost kept from a build that saved no tagged preview: make the preview once (one small draw).
-        if (S.shown && S.shown.artRevision && !window.FrameArt.preview(S.shown.artRevision)) try {
-          base = canvas(480, 270); base.getContext('2d').drawImage(im, 0, 0, 480, 270);
-          window.FrameArt.savePreview(S.shown.artRevision, base.toDataURL('image/jpeg', 0.72));
-        } catch (e) { /* Preview is optional. */ }
-      } else try {
+      frostFor = rev;
+      // Same Art photo as last launch: reuse the stored frost; no draw or encode on startup.
+      frostURL = savedFrost(rev);
+      if (!frostURL) try {
         base = canvas(480, 270); base.getContext('2d').drawImage(im, 0, 0, 480, 270);
-        if (S.shown && S.shown.artRevision) window.FrameArt.savePreview(S.shown.artRevision, base.toDataURL('image/jpeg', 0.72));
         out = canvas(480, 270); ctx = out.getContext('2d');
         if ('filter' in ctx) {
           // Overscan so the blur does not pull dark edges in from outside the photo.
@@ -1424,6 +1428,7 @@
       S.lookError = null;
       render();
       refreshWeather();
+      opening.photo = true; openHome();
       if (opts.startup) refreshArt();
       if (reflow) window.requestAnimationFrame(function () { window.requestAnimationFrame(function () {
         if (frame !== reflowToken) return;
@@ -1445,7 +1450,7 @@
         if (token !== lookToken || failed) return;
         failed = true; S.pending = null;
         S.lookError = { type: 'load', patch: changes, row: opts.row || S.appearanceFocus };
-        render(); return;
+        opening.photo = true; render(); openHome(); return;
       }
       loadedBundle = bundle; imageDone = true; complete();
     }, opts.startup);
@@ -1503,6 +1508,26 @@
   function unwatchArt() {
     clearTimeout(artWatchTimer); artWatchTimer = 0;
     if (artWatchOn) { artWatchOn = false; window.FrameArt.cancel(); }
+  }
+
+  /* ---------- Opening ----------
+     Home is laid out unseen and put up in one step, once everything that would otherwise pop in or
+     move the rest is there: the photo, the connected HDMI entries and the app icons. OPEN_MAX is the
+     longest it is held back; whatever is still missing then follows on its own. */
+  var OPEN_MAX = 1200;
+  function openHome(now) {
+    if (opening.done || !now && (!opening.photo || inputsPending() || iconsPending())) return;
+    opening.done = true; clearTimeout(opening.timer);
+    stage.offsetWidth; // Settle the final layout first, or rows that moved in this same step would slide into place.
+    stage.className = stage.className.replace(/\s*\bis-opening\b/, '');
+  }
+  function openSoon() {
+    clearTimeout(opening.timer);
+    if (!opening.done && !document.hidden) opening.timer = setTimeout(function () { if (!document.hidden) openHome(true); }, OPEN_MAX);
+  }
+  function iconsPending() {
+    return Object.keys(markProbes).some(function (id) { return markProbes[id] === 'loading'; })
+      || Array.prototype.some.call(phRows.querySelectorAll('[data-native-icon]'), function (img) { return !img.complete; });
   }
 
   /* ---------- Lifecycle and remote input ---------- */
@@ -1620,7 +1645,7 @@
       if (top().id === 'cameras') { CAMERAS.stop(); pop(); render(); }
       watchArt(); }
     else {
-      unwatchArt();
+      unwatchArt(); openSoon();
       release();
       if (!S.pending && (!committedBundle || S.bundleKey !== bundleKey())) setLook({}, { transient: true, startup: true });
       after(); updateClock(); focusStage(); refreshArt();
@@ -1647,7 +1672,7 @@
     Array.prototype.forEach.call(active, function (el) { if (renderedAction(el)) { count++; if (el.getAttribute('data-action') === action) name = el.getAttribute('aria-label') || el.textContent.replace(/\s+/g, ' ').trim(); } });
     return { view: top().id, settingsGroup: top().id === 'appearance' ? top().group : null, focus: name, focusAction: action, focusCount: count, zone: top().f.zone || null };
   };
-  QA.ready = function () { return !S.pending && !!S.shown; };
+  QA.ready = function () { return !S.pending && !!S.shown && (opening.done || document.hidden); };
   QA.nav = function () { var keys = arguments.length === 1 && Array.isArray(arguments[0]) ? arguments[0] : Array.prototype.slice.call(arguments); keys.forEach(function (key) { if (!NAV[key]) throw new Error('Unknown key'); press(NAV[key]); }); return QA.state(); };
   QA.look = function (patch) { setLook(patch, {}); return QA.state(); };
   QA.holding = function () { return !!hold; };
@@ -1656,6 +1681,7 @@
   QA.actions = function () { var view = isSettingsDetail(top()) ? appearanceEl : sheetEl.hidden ? homeEl : sheetEl; return Array.prototype.filter.call(view.querySelectorAll('[data-action]'), renderedAction).map(function (el) { return el.getAttribute('data-action'); }); };
 
   /* ---------- Start ---------- */
+  openSoon();
   initialise();
   setLook({}, { transient: true, startup: true });
   norm(); render(); fit(); focusStage(); updateClock();

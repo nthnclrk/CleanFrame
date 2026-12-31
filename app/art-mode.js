@@ -2,7 +2,7 @@
    Its only repeated request is watch(): one long wait at a time, and only while Home is hidden. */
 (function () {
   'use strict';
-  var MAX = 12 * 1024 * 1024, SCREEN_W = 1920, SCREEN_H = 1080, PORT_KEY = 'cleanframe.art.port', META_KEY = 'cleanframe.art.cache.v1', LOOK_KEY = 'cleanframe.art.look.v1', PREVIEW_KEY = 'cleanframe.art.preview.v2';
+  var MAX = 12 * 1024 * 1024, SCREEN_W = 1920, SCREEN_H = 1080, PORT_KEY = 'cleanframe.art.port', META_KEY = 'cleanframe.art.cache.v1', LOOK_KEY = 'cleanframe.art.look.v1', FILE_KEY = 'cleanframe.art.file.v1';
   // Owner-calibrated against Art Mode on a 2024 Frame (brightness 5) by matching
   // filmed side-by-sides. Colour temperature −5..+5 blends between the two ends.
   var COOL = { brightness: 0.41, contrast: 0.86, saturate: 0.50, tint: [246, 238, 222], gamma: [1, 1.02, 1.15] };
@@ -85,10 +85,8 @@
     var st = appearanceStyle(l, appearance.brightness, appearance.color), el = document.getElementById('artLook'), funcs = ['artCurveR', 'artCurveG', 'artCurveB'];
     if (!el) { el = document.createElement('style'); el.id = 'artLook'; document.head.appendChild(el); }
     // The frosted sheet uses the same look, a touch darker for legible text.
-    // A preview is a 480x270 copy stretched to the screen: softened (and scaled past the blur's dark edge) so
-    // it reads as the photo coming into focus rather than as compression blocks.
     el.textContent = '.source-art #photo,.source-art #sheetBg{filter:' + st.filter + '}' +
-      '.source-art #photo.is-preview{filter:blur(10px) ' + st.filter + ';transform:scale(1.03)}.source-art #bg::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:' + st.tint + ';mix-blend-mode:multiply;pointer-events:none}' +
+      '.source-art #bg::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:' + st.tint + ';mix-blend-mode:multiply;pointer-events:none}' +
       '.source-art .sheet-veil{background:' + st.veil + ';mix-blend-mode:multiply}';
     funcs.forEach(function (id, i) { var f = document.getElementById(id); if (f) f.setAttribute('exponent', String(st.gamma[i])); });
   }
@@ -101,14 +99,8 @@
     try { localStorage.setItem(LOOK_KEY, JSON.stringify(next)); } catch (e) { /* Memory-only. */ }
     applyLook(look);
   }
-  // The small preview of a photo, saved with the revision it shows. Home puts it up (softened) only
-  // once it knows that revision is the one it is about to show, so an old photo never flashes up.
-  try { localStorage.removeItem('cleanframe.art.preview.v1'); } catch (e) { /* Untagged preview from older builds. */ }
-  function preview(revision) {
-    var p = null;
-    try { p = JSON.parse(localStorage.getItem(PREVIEW_KEY)); } catch (e) { p = null; }
-    return p && p.revision === revision && /^[a-f0-9]{64}$/.test(revision || '') && typeof p.src === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{100,200000}$/.test(p.src) ? p.src : null;
-  }
+  // Softened launch previews saved by older builds.
+  try { ['cleanframe.art.preview.v1', 'cleanframe.art.preview.v2'].forEach(function (key) { localStorage.removeItem(key); }); } catch (e) { /* Nothing to clear. */ }
   try { look = JSON.parse(localStorage.getItem(LOOK_KEY)); } catch (e) { look = null; }
   if (!validLook(look)) look = null;
   applyLook(look);
@@ -125,6 +117,16 @@
     im.onload = function () { finish(im.naturalWidth === m.width && im.naturalHeight === m.height); };
     im.onerror = function () { finish(false); }; im.src = url;
   }
+  // The saved photo starts loading with the app, from the address it had last time, while the private
+  // folder is still being opened. load() then checks it as usual and finds the bytes already there.
+  var early = null;
+  function rememberFile(url) { try { if (localStorage.getItem(FILE_KEY) !== url) localStorage.setItem(FILE_KEY, url); } catch (e) { /* Only a head start. */ } }
+  (function () {
+    var m, url;
+    try { m = JSON.parse(localStorage.getItem(META_KEY)); url = localStorage.getItem(FILE_KEY); } catch (e) { return; }
+    if (!metadata(m) || oversize(m) || !/^file:\/\/\/[^?#]+$/.test(url || '') || url.slice(-69) !== m.revision + '.jpg' || document.hidden) return;
+    early = new Image(); early.src = url;
+  }());
   function openFS(done) {
     if (!(window.tizen && tizen.filesystem)) { done(null); return; }
     var ended = false, timer = setTimeout(function () { finish(null); }, 2000);
@@ -153,7 +155,7 @@
     var ended = false, timer = setTimeout(function () { finish(null); }, 12000);
     function finish(value) {
       if (ended) return; ended = true; clearTimeout(timer);
-      current = value; loaded = true; loading = false;
+      current = value; loaded = true; loading = false; early = null;
       var queue = readers; readers = []; queue.forEach(function (fn) { fn(current); });
     }
     openFS(function (dir) {
@@ -165,7 +167,7 @@
           if (!metadata(m) || oversize(m)) { finish(null); return; }
           f = dir.resolve(m.revision + '.jpg');
           if (!f.isFile || f.fileSize < 12 || f.fileSize > MAX) { finish(null); return; }
-          validImage(m, f.toURI(), function (ok) { finish(ok ? record(m, f.toURI()) : null); });
+          validImage(m, f.toURI(), function (ok) { if (ok) rememberFile(f.toURI()); finish(ok ? record(m, f.toURI()) : null); });
         } catch (e) { finish(null); }
       } else openDB(function (store) {
         if (!store) { finish(null); return; }
@@ -264,7 +266,8 @@
         try {
           localStorage.setItem(META_KEY, JSON.stringify(m));
           tidy(function () {});
-          done(record(m, fsDir.resolve(m.revision + '.jpg').toURI()));
+          url = fsDir.resolve(m.revision + '.jpg').toURI(); rememberFile(url);
+          done(record(m, url));
         } catch (e) { done(record(m, url)); }
       }
     } else if (db) {
@@ -278,7 +281,7 @@
   // Two reads run side by side with the saved copy's load: ?quick=1 names the current photo at once,
   // and the full read also carries Art's picture settings (up to 800 ms on the TV), applied when it lands.
   // The photo is decided from the first answer, so a new photo never waits for the settings.
-  // known(m), when given, hears that answer before the saved copy has finished loading.
+  // known(m), when given, hears that answer at once.
   function refresh(done, known) {
     if (refreshing || document.hidden) { done(null); return; }
     refreshing = true; var g = epoch, base = 'http://' + host() + ':' + port(), meta = null, failed = 0, cacheRead = false, decided = false;
@@ -379,8 +382,7 @@
     }, 60000);
   }
   function cancel() { epoch++; refreshing = false; requests.slice().forEach(function (xhr) { xhr.abort(); }); }
-  window.FrameArt = { load: load, refresh: refresh, watch: watch, cancel: cancel, current: function () { return current; }, preview: preview,
-    savePreview: function (revision, src) { try { localStorage.setItem(PREVIEW_KEY, JSON.stringify({ revision: revision, src: src })); } catch (e) { /* Preview is optional. */ } },
+  window.FrameArt = { load: load, refresh: refresh, watch: watch, cancel: cancel, current: function () { return current; },
     status: function () { return { available: !!current, refreshing: refreshing, error: error }; },
     lookFor: lookStyle, appearanceFor: appearanceStyle, setAppearance: setAppearance,
     bridge: function () { return 'http://' + host() + ':' + port(); }, authorize: authorize,
