@@ -22,7 +22,11 @@ function parsePreference(buf) {
   if (typeof c.ImageWidth !== 'number' || typeof c.ImageHeight !== 'number' || c.ImageWidth % 1 || c.ImageHeight % 1 ||
       c.ImageWidth < 1 || c.ImageHeight < 1 || c.ImageWidth > 16384 || c.ImageHeight > 16384 || c.ImageWidth * c.ImageHeight > 64000000) invalid();
   // This bridge deliberately handles unfiltered, unmatted uploaded JPEGs only.
-  if (c.PhotoFilter !== 'None' || (c.UserMatteType !== '' && c.UserMatteType !== 'none')) invalid();
+  // Support older Frame firmware with separate matte fields.
+  var unmatted = c.UserMatteType === '' || c.UserMatteType === 'none' ||
+    (typeof c.UserMatteType === 'undefined' &&
+     c.MatteType === 'none' && c.PortraitMatteType === 'none');
+  if (c.PhotoFilter !== 'None' || !unmatted) invalid();
   return { contentId: c.ContentID, width: c.ImageWidth, height: c.ImageHeight };
 }
 function jpegSize(buf) {

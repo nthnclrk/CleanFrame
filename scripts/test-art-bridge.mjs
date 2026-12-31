@@ -66,6 +66,31 @@ test('typed preference parsing returns only allowlisted metadata', () => {
   assert.throws(() => shard.parsePreference(pref(null)));
   assert.throws(() => shard.parsePreference(pref(content(), { Content: [] })));
 });
+test('2022 Frame preference supports separate matte fields', () => {
+  const legacy = {
+    UserMatteType: undefined,
+    MatteType: 'none',
+    PortraitMatteType: 'none'
+  };
+
+  assert.deepEqual(
+    shard.parsePreference(pref(content('MY_TEST', legacy))),
+    { contentId: 'MY_TEST', width: dimensions.width, height: dimensions.height }
+  );
+
+  for (const patch of [
+    { MatteType: 'shadowbox' },
+    { PortraitMatteType: 'modern' },
+    { MatteType: undefined },
+    { PortraitMatteType: undefined },
+    { PhotoFilter: 'Warm' }
+  ]) {
+    assert.throws(() =>
+      shard.parsePreference(pref(content('MY_TEST', { ...legacy, ...patch })))
+    );
+  }
+});
+
 test('Art picture settings keep only bounded brightness and colour temperature', () => {
   const list = [{ item: 'brightness', value: '5', min: '0', max: '10' }, { item: 'color_temperature', value: '-3', min: '-5', max: '5' }, { item: 'motion_timer', value: '15' }];
   assert.deepEqual(shard.parseSettings(JSON.stringify(list)), { brightness: 5, colorTemperature: -3 });
