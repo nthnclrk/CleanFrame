@@ -6,6 +6,17 @@ Use simple HTML, CSS and ES5-compatible JavaScript for the TV. Node tooling can 
 
 Run `pnpm check` for app changes and `pnpm check:tools` for signing or validation-tool changes. For interaction changes, run the browser preview and `CLEANFRAME_PUBLIC_FONTS=1 pnpm check:browser`; public contributors must not need proprietary fonts. Run `pnpm check:public` and `pnpm export:public` before preparing a public download. Follow `CONTRIBUTING.md` and retain third-party notices.
 
+On a machine that has `forge-bs`, run builds and checks through it from the project root instead of directly; elsewhere, run them as written above. It sends the working tree without Git-ignored files and without `.git`; keep signing files, passwords and device details in ignored `.local/`.
+
+```sh
+forge-bs run --on linux -- 'pnpm install --frozen-lockfile && pnpm check'
+forge-bs run --on linux -- python3 -B scripts/test-tools.py
+forge-bs run --on linux --env CLEANFRAME_PUBLIC_FONTS=1 -- 'pnpm install --frozen-lockfile && pnpm check:browser'
+forge-bs run --on linux --out dist/forge-export -- 'python3 scripts/export-public.py && cp dist/CleanFrame-public-unsigned.wgt dist/public-export.json dist/LICENSE dist/THIRD_PARTY_NOTICES.md "$BS_OUT_DIR"'
+```
+
+The `pnpm` commands need Node.js and the pnpm version pinned in `package.json` on the build machine, and `check:browser` also needs Google Chrome. `pnpm check:public` reads Git history, so it cannot run there; run it in the Git checkout. Device commands (`tv:*`) are not checks.
+
 Browser/repository tasks do not authorise device access. Read `docs/tv-status.md` before compatibility claims and `docs/agent-tv-setup-guide.md` before a new TV setup. An explicit device task is required even for queries that stage a helper. Announce any installation, app launch or restart; confirm visible results with the owner. Treat native Home/startup writes as a separate task with explicit authority and an exact-value recovery baseline.
 
 On the maintainer's TV, preserve the stable package/application identity, author certificate and existing native Home assignment. For an independent user's signed build, create their own SDK-generated identity and certificates, then select them in ignored `.local/signing.json` using `signing.example.json`; read the signing section in `docs/development.md`. The generated manifest and install/launch tools use that identity; the runtime reads its own ID. Keep the source identity guards intact. Native Home targets and firmware guards need separate review and authority. The TV tools and native helper retain reference-machine assumptions; they are not an unattended installer.

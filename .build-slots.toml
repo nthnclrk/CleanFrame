@@ -1,0 +1,5 @@
+version = 1
+project = "cleanframe"
+project_id = "b52f3684-886f-40c8-83ef-5dcd77acdf44"
+# Git-ignored files are not uploaded. These private paths are named again in case an ignore rule changes.
+exclude = [".local", "signing.json", "device.json", "certificates", "app/.buildResult", "app/assets/private-fonts"]
