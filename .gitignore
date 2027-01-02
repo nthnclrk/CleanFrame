@@ -1,6 +1,7 @@
 # Machine-specific tools, signing keys and device configuration
 /.local/
 /dist/
+/SamsungCertificateBackup/
 /node_modules/
 .DS_Store
 __pycache__/
