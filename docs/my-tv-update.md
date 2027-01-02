@@ -1,6 +1,6 @@
 # Updating CleanFrame on Zach's TV
 
-This is the owner runbook for this fork. It records what worked on 2 January 2027. Keep addresses, device IDs, serial numbers and passwords out of this file: the repo is on GitHub.
+This is the owner runbook for this fork. It records what worked on 1 January 2027, when fb061b7 was first installed. Keep addresses, device IDs, serial numbers and passwords out of this file: the repo is on GitHub.
 
 ## Current setup
 
@@ -20,7 +20,8 @@ Zach confirmed on screen: Horizon on plain dark, remote navigation, app launches
 ## Rules
 
 - Never change `package_id` or `app_id`, and never create a new author certificate for an update. Either one stops the update from replacing the installed app.
-- Never move or delete `SamsungCertificateBackup/`. Signing reads the certificate from there.
+- Never move or delete `SamsungCertificateBackup/`. Signing reads the certificate from there. Never run `git clean -x` in the working copy: it would delete that folder and `.local/`.
+- Leave the source identity in `app/config.xml` alone. Packaging applies the one in `.local/signing.json`.
 - Do not use the older `CleanFrame` profile. Its distributor certificate has the wrong device ID.
 - Do not uninstall CleanFrame to fix an update. Uninstalling can erase the saved layout and apps. Ask Zach first.
 - Ask before the first TV connection of a task, and announce every install and launch. They interrupt viewing.
@@ -38,7 +39,7 @@ Zach confirmed on screen: Horizon on plain dark, remote navigation, app launches
 
 **Defaults only apply to a fresh install.** An update keeps the choices saved on the TV, so changing `DEFAULT_HOME` will not change what Zach sees. Change those in Settings on the TV, or write a deliberate migration.
 
-Take app IDs from the TV's installed list. Do not guess them.
+Take app IDs from the TV's installed list: `~/tizen-studio/tools/sdb -s TV_ADDRESS:26101 shell 0 applist`. Match the exact ID, because similar entries exist, such as services, `-dummy` packages and several for YouTube.
 
 ## Update steps
 
@@ -61,9 +62,12 @@ Check these in order. Repeating the same attempt does not help.
 3. **Valid address file.** `.local/device.json` must be `{"host": "TV_ADDRESS"}`, quotes included.
 4. **Developer Mode.** On the TV: Apps → App Settings → 1 2 3 4 5. It must be On, with the Mac's Ethernet address (`ipconfig getifaddr en0`) as Host PC IP.
 5. **Full power cut.** If 8001 answers but 26101 is refused, unplug the TV or its One Connect box for 30 seconds. The remote's power button is not enough.
+6. **Stale connection server.** Run `~/tizen-studio/tools/sdb kill-server` once, then retry once.
+
+To find a changed address, use the TV's network settings or its own service announcements. Do not scan the network. On 8001, `developerIP` must be the Mac's address on the network it shares with the TV.
 
 ## If the install is refused
 
-- **Device ID mismatch.** Compare `~/tizen-studio/tools/sdb shell 0 getduid` with the device ID in the distributor certificate. Report only match or no match. If they differ, Zach makes a new distributor certificate in Certificate Manager and **reuses the existing author certificate**.
+- **Device ID mismatch.** Packaging succeeds even with the wrong device ID, so check after making or renewing a distributor certificate. Compare `~/tizen-studio/tools/sdb shell 0 getduid` with the device ID in the distributor certificate. Report only match or no match. If they differ, Zach makes a new distributor certificate in Certificate Manager and **reuses the existing author certificate**.
 - **Author mismatch.** The package was signed with a different author certificate. Go back to the original. Do not uninstall the app.
-- **Expired certificate.** Renew before the dates above. Confirm Samsung's current renewal steps first, and keep the original author certificate.
+- **Expired certificate.** Renew before the dates above. Confirm Samsung's current renewal steps first, and keep the original author certificate. Ask Zach before replacing an expired author certificate, because the TV may then refuse updates.
