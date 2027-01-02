@@ -43,7 +43,7 @@ The public preview includes Manrope, Allo, Geist and Newsreader. Allo comes in S
 
 ### Customise your fork
 
-Use Apps on Home to change your own lineup. To change fresh-install defaults, edit `PRIMARY_APPS` in [main.js](app/main.js) and check the app IDs on your TV. Existing saved layouts take precedence. For an icon, replace the matching SVG in `app/assets/icons/`, record its source and regenerate its metrics. For a wallpaper, prepare a thumbnail and matching glass layers using the [asset guide](docs/assets.md). Keep personal photos private and check licences before sharing a build.
+Use Apps on Home to change your own lineup. To change fresh-install defaults, edit `DEFAULT_HOME` (and `PRIMARY_APPS` for a new app) in [main.js](app/main.js) and check the app IDs on your TV. Existing saved layouts take precedence. For an icon, replace the matching SVG in `app/assets/icons/`, record its source and regenerate its metrics. For a wallpaper, prepare a thumbnail and matching glass layers using the [asset guide](docs/assets.md). Keep personal photos private and check licences before sharing a build.
 
 The glass and blur are rendered ahead of time. The TV loads the finished images and uses transforms and opacity for focus feedback.
 

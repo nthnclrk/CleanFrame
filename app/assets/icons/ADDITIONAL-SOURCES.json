@@ -18,6 +18,18 @@
     "note": "Shape unchanged; white fill for launcher."
   },
   {
+    "icon": "hulu",
+    "source": "https://raw.githubusercontent.com/simple-icons/simple-icons/9.21.0/icons/hulu.svg",
+    "licence": "CC0-1.0",
+    "note": "Shape unchanged; white fill for launcher. Later Simple Icons releases no longer include this mark."
+  },
+  {
+    "icon": "peacock",
+    "source": "https://raw.githubusercontent.com/elax46/custom-brand-icons/a53cabf49bf439023a8f33585af30d783bffe51b/icon-svg/peacock.svg",
+    "licence": "MIT",
+    "note": "Shape unchanged; white fill for launcher."
+  },
+  {
     "icon": "playstation",
     "source": "https://raw.githubusercontent.com/simple-icons/simple-icons/cd796c98565fc466923fc1128b962e133fa3c612/icons/playstation.svg",
     "licence": "CC0-1.0",
