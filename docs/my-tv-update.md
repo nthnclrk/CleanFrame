@@ -10,7 +10,8 @@ This is the owner runbook for this fork. It records what worked on 1 January 202
 | Other TV | QN55LS03FAFXZA. Not a target. Leave it alone unless Zach names it |
 | Working copy on the Mac | `~/Devs/playgrounds/CleanFrame`, branch `zach/us-frame-defaults` |
 | Samsung tools | Tizen Studio 6.1 in `~/tizen-studio`; SDB 4.2.36 connects to this TV |
-| App identity and signing profile | `.local/signing.json` (ignored). The profile is `CleanFrameTV` |
+| App identity | Package `orNehKYV3E`, app `orNehKYV3E.CleanFrame` |
+| Signing profile | `CleanFrameTV`, selected in `.local/signing.json` (ignored) |
 | TV address | `.local/device.json` (ignored) |
 | Author certificate | `SamsungCertificateBackup/author.p12` in the working copy (ignored) |
 | Certificate expiry | Author 28 December 2027; distributor 2 January 2028 |
@@ -47,7 +48,7 @@ Take app IDs from the TV's installed list: `~/tizen-studio/tools/sdb -s TV_ADDRE
 2. **Set the version.** When raising it, change `app/config.xml` and `package.json` together. `pnpm check` fails if they differ.
 3. **Sync the Mac.** Commit and push, then run `git pull --ff-only` in the working copy. Build from a clean tree.
 4. **Build and sign on the Mac.** Run `python3 scripts/package.py`. It must exit 0. An old `dist/CleanFrame.wgt` survives a failed build, so check the exit status before installing.
-5. **Connect.** Turn the TV fully on, not in Art Mode. Run `python3 scripts/tv.py info` and check it is the LS03B.
+5. **Connect.** Turn the TV fully on, not in Art Mode. Run `python3 scripts/tv.py info`, which shows the Tizen version but not the model. Then run `~/tizen-studio/tools/sdb devices` and continue only if it shows the LS03B.
 6. **Install, then open.** Run `python3 scripts/tv.py install`, which must report `install completed`. Then run `python3 scripts/tv.py launch`.
 7. **Confirm on screen.** A successful launch message does not prove the app is visible. Ask Zach to check navigation, two or three apps, Art Mode and that saved choices survived.
 
@@ -57,7 +58,7 @@ Only the first install has been done so far. Record here whether the first in-pl
 
 Check these in order. Repeating the same attempt does not help.
 
-1. **Same network.** The Mac has Ethernet (`en0`) and Wi-Fi (`en1`) on different networks. The TV must be on the Ethernet network, because the router blocks the Mac's Wi-Fi from reaching the TV.
+1. **Same network.** The Mac has Ethernet (`en0`) and Wi-Fi (`en1`) on different networks. Keep the TV on the Ethernet network, which works. When the Mac reached for the saved address over the Wi-Fi network, the router rejected the traffic, which looked like the TV refusing.
 2. **Right TV address.** It can change after a restart. Open `http://TV_ADDRESS:8001/api/v2/`: it should name the LS03B. If 8001 is refused too, suspect the network or the address before Developer Mode.
 3. **Valid address file.** `.local/device.json` must be `{"host": "TV_ADDRESS"}`, quotes included.
 4. **Developer Mode.** On the TV: Apps → App Settings → 1 2 3 4 5. It must be On, with the Mac's Ethernet address (`ipconfig getifaddr en0`) as Host PC IP.
